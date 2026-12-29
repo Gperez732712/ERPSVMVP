@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERP Modular Ágil SV — Conectado a Google Sheets</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Barra de Navegación Superior -->
+  <header class="bg-slate-900 text-white shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">
+          SV
+        </div>
+        <div>
+          <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
+          <p class="text-xs text-slate-400">Modelo Dojo/Odoo · Google Sheets + Apps Script</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-3">
+        <span id="connBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          Conectando a Google Sheets...
+        </span>
+        <button onclick="openConfigModal()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg transition">
+          ⚙ URL /exec
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navegación por Pestañas (Estilo Odoo Apps) -->
+  <nav class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-6 overflow-x-auto">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-emerald-600 text-emerald-700 whitespace-nowrap">
+        📊 Dashboard
+      </button>
+      <button onclick="switchTab('productos')" id="tab-productos" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
+        📦 Productos y Kardex
+      </button>
+      <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
+        🧾 Ventas y Facturas
+      </button>
+      <button onclick="switchTab('balance')" id="tab-balance" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">
+        ⚖️ Balance / Balanza
+      </button>
+    </div>
+  </nav>
+
+  <!-- Contenedor Principal -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
+
+    <!-- Notificación Toast -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 text-sm flex items-center space-x-2">
+      <span id="toastIcon">✅</span>
+      <span id="toastMsg">Operación completada</span>
+    </div>
+
+    <!-- SECCIÓN 1: DASHBOARD -->
+    <section id="view-dashboard" class="tab-view space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Resumen Ejecutivo</h2>
+          <p class="text-sm text-slate-500">Datos en vivo desde tu hoja <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code>.</p>
+        </div>
+        <div class="flex space-x-2">
+          <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium text-slate-700 transition">
+            ↻ Sincronizar
+          </button>
+          <button onclick="switchTab('ventas')" class="inline-flex items-center justify-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg shadow-sm transition">
+            + Nueva Venta
+          </button>
+        </div>
+      </div>
+
+      <!-- Tarjetas KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Ventas Registradas</p>
+          <p id="kpiVentas" class="text-2xl font-bold text-slate-900 mt-1">$0.00</p>
+          <p class="text-xs text-emerald-600 mt-2">IVA Débito incluido (13%)</p>
+        </div>
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Valor del Inventario</p>
+          <p id="kpiInventario" class="text-2xl font-bold text-slate-900 mt-1">$0.00</p>
+          <p class="text-xs text-slate-500 mt-2">Costo Promedio Ponderado</p>
+        </div>
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Cuentas por Cobrar</p>
+          <p id="kpiCxC" class="text-2xl font-bold text-slate-900 mt-1">$0.00</p>
+          <p class="text-xs text-amber-600 mt-2">Facturas al crédito pendientes</p>
+        </div>
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Movimientos Contables</p>
+          <p id="kpiPartidas" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-2">Líneas en Partidas_Contables</p>
+        </div>
+      </div>
+
+      <!-- Módulos Rápidos Estilo Odoo -->
+      <div>
+        <h3 class="text-sm font-semibold text-slate-700 mb-3">Accesos Directos a Módulos</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <button onclick="switchTab('productos')" class="text-left bg-white p-5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:shadow-md transition group">
+            <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition">📦</div>
+            <h4 class="font-semibold text-slate-900">Inventarios y Kardex</h4>
+            <p class="text-xs text-slate-500 mt-1">Consulta existencias, SKU y costo promedio actualizado.</p>
+          </button>
+
+          <button onclick="switchTab('ventas')" class="text-left bg-white p-5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:shadow-md transition group">
+            <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition">🧾</div>
+            <h4 class="font-semibold text-slate-900">Ventas & DTE Dinámico</h4>
+            <p class="text-xs text-slate-500 mt-1">Registra y confirma ventas (rebaja stock y contabiliza).</p>
+          </button>
+
+          <button onclick="switchTab('balance')" class="text-left bg-white p-5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:shadow-md transition group">
+            <div class="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition">⚖️</div>
+            <h4 class="font-semibold text-slate-900">Balance / Balanza</h4>
+            <p class="text-xs text-slate-500 mt-1">Verifica en tiempo real que Debe = Haber.</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: PRODUCTOS Y KARDEX -->
+    <section id="view-productos" class="tab-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Maestro de Productos y Existencias</h2>
+          <p class="text-sm text-slate-500">Sincronizado con la pestaña <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Productos</code> de tu Google Sheet.</p>
+        </div>
+        <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium text-slate-700 transition">
+          ↻ Actualizar
+        </button>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+              <tr>
+                <th class="px-5 py-3 text-left">SKU</th>
+                <th class="px-5 py-3 text-left">Producto / Servicio</th>
+                <th class="px-5 py-3 text-left">Tipo</th>
+                <th class="px-5 py-3 text-right">Stock Actual</th>
+                <th class="px-5 py-3 text-right">Costo Prom.</th>
+                <th class="px-5 py-3 text-right">Precio Venta</th>
+                <th class="px-5 py-3 text-right">Valor Inventario</th>
+              </tr>
+            </thead>
+            <tbody id="tablaProductos" class="divide-y divide-slate-100 bg-white">
+              <tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">Cargando productos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: VENTAS Y CONFIRMACIÓN -->
+    <section id="view-ventas" class="tab-view hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <h2 class="text-lg font-bold text-slate-900 mb-1">Registrar y Contabilizar Nueva Venta</h2>
+        <p class="text-xs text-slate-500 mb-4">Al confirmar, el script descuenta el Kardex, guarda la factura en <code class="bg-slate-100 px-1 rounded">Facturas</code> y genera los asientos en <code class="bg-slate-100 px-1 rounded">Partidas_Contables</code>.</p>
+        <form onsubmit="enviarVenta(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Cliente</label>
+            <input id="vCliente" type="text" required placeholder="Ej: Panadería La Central" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">SKU Producto</label>
+            <input id="vSku" list="listaSkus" type="text" required placeholder="PROD-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <datalist id="listaSkus"></datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Cantidad</label>
+            <input id="vCantidad" type="number" step="0.01" min="0.01" value="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Total Gravado ($)</label>
+            <input id="vGravado" type="number" step="0.01" min="0.01" required placeholder="100.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Condición</label>
+            <select id="vCondicion" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <option value="CONTADO">CONTADO</option>
+              <option value="CREDITO">CRÉDITO</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Referencia / N° Doc</label>
+            <input id="vReferencia" type="text" required placeholder="FAC-2026-0001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Modo Emisión</label>
+            <select id="vModo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <option value="INTERNO">INTERNO (Sin DTE)</option>
+              <option value="DTE_MH">API DTE MH</option>
+            </select>
+          </div>
+          <div class="lg:col-span-3 flex justify-end">
+            <button id="btnGuardarVenta" type="submit" class="w-full sm:w-auto px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+              ✓ Confirmar y Contabilizar Venta
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+              <tr>
+                <th class="px-5 py-3 text-left">ID / Fecha</th>
+                <th class="px-5 py-3 text-left">Cliente</th>
+                <th class="px-5 py-3 text-left">SKU / Cant.</th>
+                <th class="px-5 py-3 text-left">Modo</th>
+                <th class="px-5 py-3 text-left">Condición</th>
+                <th class="px-5 py-3 text-right">Gravado</th>
+                <th class="px-5 py-3 text-right">IVA (13%)</th>
+                <th class="px-5 py-3 text-right">Total Pagar</th>
+                <th class="px-5 py-3 text-center">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tablaVentas" class="divide-y divide-slate-100 bg-white">
+              <tr><td colspan="9" class="px-5 py-8 text-center text-slate-400">Cargando facturas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 4: BALANCE / BALANZA -->
+    <section id="view-balance" class="tab-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Balanza de Comprobación en Tiempo Real</h2>
+          <p class="text-sm text-slate-500">Calculada automáticamente desde la pestaña <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Partidas_Contables</code>.</p>
+        </div>
+        <div id="badgeCuadre" class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+          ✓ Partida Doble Cuadrada
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+              <tr>
+                <th class="px-5 py-3 text-left">Código</th>
+                <th class="px-5 py-3 text-left">Cuenta Contable</th>
+                <th class="px-5 py-3 text-right">Total Debe</th>
+                <th class="px-5 py-3 text-right">Total Haber</th>
+                <th class="px-5 py-3 text-right">Saldo (Debe - Haber)</th>
+              </tr>
+            </thead>
+            <tbody id="tablaBalance" class="divide-y divide-slate-100 bg-white">
+              <tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">Sin movimientos contables registrados.</td></tr>
+            </tbody>
+            <tfoot class="bg-slate-900 text-white font-semibold text-sm">
+              <tr>
+                <td colspan="2" class="px-5 py-3">TOTALES DE COMPROBACIÓN</td>
+                <td id="footDebe" class="px-5 py-3 text-right">$0.00</td>
+                <td id="footHaber" class="px-5 py-3 text-right">$0.00</td>
+                <td id="footDiff" class="px-5 py-3 text-right text-emerald-400">$0.00</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Configuración URL /exec -->
+  <div id="configModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-slate-900">URL de Google Apps Script (/exec)</h3>
+        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">
+        Tu archivo ya viene conectado por defecto a tu implementación de Apps Script. Si algún día publicas una nueva URL, puedes actualizarla aquí.
+      </p>
+      <div>
+        <label class="block text-xs font-medium text-slate-700 mb-1">Web App URL (/exec)</label>
+        <input id="gasUrlInput" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+      </div>
+      <div class="flex justify-end space-x-2 pt-2">
+        <button onclick="restaurarUrlDefecto()" class="px-3 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">Restaurar URL por defecto</button>
+        <button onclick="guardarGasUrl()" class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg">Guardar y Sincronizar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONEXIÓN DIRECTA A TU APLICACIÓN WEB DE GOOGLE APPS SCRIPT (/exec)
+    // =========================================================================
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzcEGkryAHfCTDGlvOf5mvOfng0mINAn5o2AfDoTmMVuFK_m64fNPp8oaDCIaeGwe-f/exec';
+    let gasUrl = localStorage.getItem('erp_sv_gas_url') || DEFAULT_GAS_URL;
+
+    let cacheProductos = [];
+    let cacheFacturas = [];
+    let cachePartidas = [];
+    let cacheBalance = [];
+
+    const fmt = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      cargarDatosSheets();
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('border-emerald-600', 'text-emerald-700');
+        el.classList.add('border-transparent', 'text-slate-500');
+      });
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      activeBtn.classList.remove('border-transparent', 'text-slate-500');
+      activeBtn.classList.add('border-emerald-600', 'text-emerald-700');
+    }
+
+    function openConfigModal() {
+      document.getElementById('gasUrlInput').value = gasUrl;
+      document.getElementById('configModal').classList.remove('hidden');
+    }
+    function closeConfigModal() { document.getElementById('configModal').classList.add('hidden'); }
+
+    function guardarGasUrl() {
+      const val = document.getElementById('gasUrlInput').value.trim();
+      if (!val) return showToast('Ingresa una URL válida', '⚠️');
+      gasUrl = val;
+      localStorage.setItem('erp_sv_gas_url', gasUrl);
+      closeConfigModal();
+      cargarDatosSheets();
+    }
+
+    function restaurarUrlDefecto() {
+      gasUrl = DEFAULT_GAS_URL;
+      localStorage.setItem('erp_sv_gas_url', gasUrl);
+      document.getElementById('gasUrlInput').value = gasUrl;
+      closeConfigModal();
+      cargarDatosSheets();
+    }
+
+    function showToast(msg, icon = '✅') {
+      const t = document.getElementById('toast');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 4000);
+    }
+
+    function setBadge(texto, ok = true) {
+      const badge = document.getElementById('connBadge');
+      badge.textContent = texto;
+      badge.className = ok
+        ? 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+        : 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30';
+    }
+
+    // =========================================================================
+    // LECTURA DE DATOS (GET) DESDE GOOGLE SHEETS
+    // =========================================================================
+    async function cargarDatosSheets() {
+      setBadge('Sincronizando...', false);
+      try {
+        const res = await fetch(gasUrl, { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        cacheProductos = data.productos || [];
+        cacheFacturas = data.facturas || [];
+        cachePartidas = data.partidas || [];
+        cacheBalance = data.balance || [];
+
+        renderProductos(cacheProductos);
+        renderVentas(cacheFacturas);
+        renderBalance(cacheBalance);
+        updateKPIs(cacheProductos, cacheFacturas, cachePartidas);
+
+        setBadge('Google Sheets Conectado', true);
+      } catch (err) {
+        console.error(err);
+        setBadge('Sin conexión (verifica acceso)', false);
+        showToast('No se pudo conectar al /exec: ' + err.message, '❌');
+      }
+    }
+
+    // =========================================================================
+    // ENVÍO DE VENTA (POST) HACIA GOOGLE APPS SCRIPT
+    // =========================================================================
+    async function enviarVenta(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnGuardarVenta');
+      btn.disabled = true;
+      btn.textContent = 'Contabilizando...';
+
+      const payload = {
+        action: 'confirmar_venta',
+        data: {
+          cliente: document.getElementById('vCliente').value.trim(),
+          sku: document.getElementById('vSku').value.trim(),
+          cantidad: Number(document.getElementById('vCantidad').value),
+          total_gravado: Number(document.getElementById('vGravado').value),
+          condicion: document.getElementById('vCondicion').value,
+          modo_emision: document.getElementById('vModo').value,
+          referencia: document.getElementById('vReferencia').value.trim()
+        }
+      };
+
+      try {
+        // Se usa text/plain para evitar errores CORS preflight con Google Apps Script
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const resp = await res.json();
+        if (!resp.ok) throw new Error(resp.error || 'Error al procesar venta');
+
+        showToast(`Venta registrada. Partida: ${resp.numPartida}`, '✅');
+        e.target.reset();
+        document.getElementById('vCantidad').value = 1;
+        await cargarDatosSheets();
+      } catch (err) {
+        showToast('Error: ' + err.message, '❌');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✓ Confirmar y Contabilizar Venta';
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE TABLAS Y KPIS
+    // =========================================================================
+    function renderProductos(lista) {
+      const tbody = document.getElementById('tablaProductos');
+      const datalist = document.getElementById('listaSkus');
+      datalist.innerHTML = lista.map(p => `<option value="${p.sku}">${p.nombre}</option>`).join('');
+
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">No hay productos en la pestaña Productos todavía.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lista.map(p => {
+        const valorInv = p.tipo_item === 'BIEN' ? Number(p.stock_actual || 0) * Number(p.costo_promedio || 0) : 0;
+        const badgeTipo = p.tipo_item === 'BIEN'
+          ? '<span class="px-2 py-0.5 text-xs rounded-full bg-blue-50 text-blue-700 font-medium">BIEN</span>'
+          : '<span class="px-2 py-0.5 text-xs rounded-full bg-purple-50 text-purple-700 font-medium">SERVICIO</span>';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3 font-mono text-xs text-slate-600">${p.sku}</td>
+            <td class="px-5 py-3 font-medium text-slate-900">${p.nombre}</td>
+            <td class="px-5 py-3">${badgeTipo}</td>
+            <td class="px-5 py-3 text-right font-semibold text-slate-800">${p.tipo_item === 'BIEN' ? Number(p.stock_actual || 0).toFixed(2) : '—'}</td>
+            <td class="px-5 py-3 text-right text-slate-600">${p.tipo_item === 'BIEN' ? fmt(p.costo_promedio) : '—'}</td>
+            <td class="px-5 py-3 text-right font-medium text-slate-900">${fmt(p.precio_venta)}</td>
+            <td class="px-5 py-3 text-right font-semibold text-emerald-700">${p.tipo_item === 'BIEN' ? fmt(valorInv) : '—'}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderVentas(lista) {
+      const tbody = document.getElementById('tablaVentas');
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-5 py-8 text-center text-slate-400">Aún no hay facturas registradas. Crea la primera arriba.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = [...lista].reverse().map(v => {
+        const estadoBadge = v.estado === 'PAGADO'
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">PAGADO</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">' + (v.estado || 'PENDIENTE') + '</span>';
+        const fechaStr = v.fecha ? new Date(v.fecha).toLocaleDateString('es-SV') : '';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3 text-xs"><div class="font-mono text-slate-700">${v.id}</div><div class="text-slate-400">${fechaStr}</div></td>
+            <td class="px-5 py-3 font-medium text-slate-900">${v.cliente}</td>
+            <td class="px-5 py-3 text-xs text-slate-600">${v.sku} <span class="text-slate-400">(x${v.cantidad})</span></td>
+            <td class="px-5 py-3 text-xs text-slate-600">${v.modo_emision || 'INTERNO'}</td>
+            <td class="px-5 py-3 text-xs text-slate-600">${v.condicion}</td>
+            <td class="px-5 py-3 text-right text-slate-700">${fmt(v.total_gravado)}</td>
+            <td class="px-5 py-3 text-right text-slate-600">${fmt(v.total_iva)}</td>
+            <td class="px-5 py-3 text-right font-semibold text-slate-900">${fmt(v.total_pagar)}</td>
+            <td class="px-5 py-3 text-center">${estadoBadge}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderBalance(lista) {
+      const tbody = document.getElementById('tablaBalance');
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">Sin movimientos contables registrados.</td></tr>';
+        document.getElementById('footDebe').textContent = '$0.00';
+        document.getElementById('footHaber').textContent = '$0.00';
+        document.getElementById('footDiff').textContent = '$0.00';
+        return;
+      }
+
+      let tDebe = 0, tHaber = 0;
+      tbody.innerHTML = lista.map(r => {
+        const d = Number(r.debe || 0);
+        const h = Number(r.haber || 0);
+        tDebe += d;
+        tHaber += h;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3 font-mono text-xs text-slate-500">${r.codigo}</td>
+            <td class="px-5 py-3 font-medium text-slate-900">${r.nombre}</td>
+            <td class="px-5 py-3 text-right text-slate-700">${fmt(d)}</td>
+            <td class="px-5 py-3 text-right text-slate-700">${fmt(h)}</td>
+            <td class="px-5 py-3 text-right font-semibold text-slate-900">${fmt(d - h)}</td>
+          </tr>`;
+      }).join('');
+
+      const diff = tDebe - tHaber;
+      document.getElementById('footDebe').textContent = fmt(tDebe);
+      document.getElementById('footHaber').textContent = fmt(tHaber);
+      document.getElementById('footDiff').textContent = fmt(diff);
+
+      const cuadre = Math.abs(diff) < 0.01;
+      const badge = document.getElementById('badgeCuadre');
+      badge.textContent = cuadre ? '✓ Partida Doble Cuadrada' : '⚠ Diferencia Detectada';
+      badge.className = cuadre
+        ? 'inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800'
+        : 'inline-flex items-center px-3 py-1.5 rounded-full text-xs font-semibold bg-red-100 text-red-800';
+    }
+
+    function updateKPIs(prods, facturas, partidas) {
+      const totalVentas = facturas.reduce((a, v) => a + Number(v.total_pagar || 0), 0);
+      const valorInv = prods.filter(p => p.tipo_item === 'BIEN').reduce((a, p) => a + (Number(p.stock_actual || 0) * Number(p.costo_promedio || 0)), 0);
+      const cxc = facturas.filter(v => v.estado === 'PENDIENTE').reduce((a, v) => a + Number(v.total_pagar || 0), 0);
+
+      document.getElementById('kpiVentas').textContent = fmt(totalVentas);
+      document.getElementById('kpiInventario').textContent = fmt(valorInv);
+      document.getElementById('kpiCxC').textContent = fmt(cxc);
+      document.getElementById('kpiPartidas').textContent = partidas.length;
+    }
+  </script>
+</body>
+</html>
