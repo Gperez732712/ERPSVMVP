@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — Maestro de Materiales e Inventario Inicial</title>
+  <title>ERP Modular Ágil SV — Compras (Paso 1) & Recepción MIGO (Paso 2)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -19,32 +19,37 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-xs text-slate-400">Inventarios · Jerarquía 4 Niveles · Compras · Ventas · CxC/CxP</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">Compras · MIGO Móvil/Web · Kardex · CxC/CxP</p>
         </div>
       </div>
-      <div class="flex items-center space-x-3">
-        <span id="connBadge" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+      <div class="flex items-center space-x-2">
+        <span id="connBadge" class="inline-flex items-center px-2 py-1 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
           Conectando...
         </span>
-        <button onclick="openConfigModal()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg transition">⚙ URL /exec</button>
+        <button onclick="openConfigModal()" class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1.5 rounded-lg transition">⚙</button>
       </div>
     </div>
   </header>
 
-  <!-- Pestañas -->
-  <nav class="bg-white border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-5 overflow-x-auto">
-      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-emerald-600 text-emerald-700 whitespace-nowrap">📊 Dashboard</button>
-      <button onclick="switchTab('productos')" id="tab-productos" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📦 Maestro de Materiales</button>
-      <button onclick="switchTab('compras')" id="tab-compras" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🛒 Compras</button>
-      <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🧾 Ventas y Facturas</button>
-      <button onclick="switchTab('cxc_cxp')" id="tab-cxc_cxp" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💳 CxC y CxP</button>
-      <button onclick="switchTab('balance')" id="tab-balance" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">⚖️ Balanza</button>
+  <!-- Pestañas de Navegación -->
+  <nav class="bg-white border-b border-slate-200 sticky top-16 z-20">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex space-x-4 sm:space-x-6 overflow-x-auto">
+      <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-emerald-600 text-emerald-700 whitespace-nowrap">📊 Dashboard</button>
+      <button onclick="switchTab('productos')" id="tab-productos" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📦 Materiales</button>
+      <button onclick="switchTab('compras')" id="tab-compras" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🛒 1. Compras (Borrador)</button>
+      <button onclick="switchTab('migo')" id="tab-migo" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap flex items-center gap-1">
+        🚚 2. Recepción MIGO
+        <span id="badgePendientesMigo" class="hidden ml-1 px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-500 text-white">0</span>
+      </button>
+      <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🧾 Ventas</button>
+      <button onclick="switchTab('cxc_cxp')" id="tab-cxc_cxp" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💳 CxC / CxP</button>
+      <button onclick="switchTab('balance')" id="tab-balance" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">⚖️ Balanza</button>
     </div>
   </nav>
 
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1">
-    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 text-sm flex items-center space-x-2">
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 text-sm flex items-center space-x-2">
       <span id="toastIcon">✅</span>
       <span id="toastMsg">OK</span>
     </div>
@@ -54,96 +59,102 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-xl font-bold text-slate-900">Resumen Ejecutivo</h2>
-          <p class="text-sm text-slate-500">Datos en vivo desde <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code>.</p>
+          <p class="text-xs sm:text-sm text-slate-500">Datos en vivo desde <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code> (Backend v4.0).</p>
         </div>
         <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium text-slate-700">↻ Sincronizar</button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-slate-500 uppercase">Valor del Inventario</p>
-          <p id="kpiInventario" class="text-2xl font-bold text-slate-900 mt-1">$0.00</p>
-          <p class="text-xs text-slate-500 mt-2">Costo Promedio Ponderado</p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-slate-500 uppercase">Valor Inventario</p>
+          <p id="kpiInventario" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">$0.00</p>
+          <p class="text-[11px] text-slate-500 mt-1">Costo Promedio</p>
         </div>
-        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-slate-500 uppercase">Saldo CxC (Clientes)</p>
-          <p id="kpiCxC" class="text-2xl font-bold text-emerald-700 mt-1">$0.00</p>
-          <p class="text-xs text-slate-500 mt-2">Cuenta 110201</p>
+        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-slate-500 uppercase">Saldo CxC</p>
+          <p id="kpiCxC" class="text-xl sm:text-2xl font-bold text-emerald-700 mt-1">$0.00</p>
+          <p class="text-[11px] text-slate-500 mt-1">Cuenta 110201</p>
         </div>
-        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-slate-500 uppercase">Saldo CxP (Proveedores)</p>
-          <p id="kpiCxP" class="text-2xl font-bold text-amber-600 mt-1">$0.00</p>
-          <p class="text-xs text-slate-500 mt-2">Cuenta 210101</p>
+        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-slate-500 uppercase">Saldo CxP</p>
+          <p id="kpiCxP" class="text-xl sm:text-2xl font-bold text-amber-600 mt-1">$0.00</p>
+          <p class="text-[11px] text-slate-500 mt-1">Cuenta 210101</p>
         </div>
-        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-slate-500 uppercase">Ventas Registradas</p>
-          <p id="kpiVentas" class="text-2xl font-bold text-slate-900 mt-1">$0.00</p>
-          <p class="text-xs text-slate-500 mt-2">IVA Débito incluido</p>
+        <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-slate-500 uppercase">Ventas</p>
+          <p id="kpiVentas" class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">$0.00</p>
+          <p class="text-[11px] text-slate-500 mt-1">IVA incluido</p>
         </div>
+      </div>
+
+      <!-- Accesos rápidos móviles -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button onclick="switchTab('compras')" class="text-left bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl p-4 transition">
+          <div class="font-semibold text-indigo-900 text-sm">🛒 Paso 1: Crear Orden / Compra en Borrador</div>
+          <p class="text-xs text-indigo-700 mt-1">Agrega uno o varios SKUs al carrito de la factura del proveedor.</p>
+        </button>
+        <button onclick="switchTab('migo')" class="text-left bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl p-4 transition">
+          <div class="font-semibold text-amber-900 text-sm">🚚 Paso 2: Recepción MIGO (Bodega / Móvil)</div>
+          <p class="text-xs text-amber-700 mt-1">Verifica cantidades recibidas, costea el Kardex y contabiliza CxP.</p>
+        </button>
       </div>
     </section>
 
-    <!-- 2. MAESTRO DE MATERIALES (ALTA MANUAL + CARGA MASIVA + LISTADO) -->
+    <!-- 2. MAESTRO DE MATERIALES -->
     <section id="view-productos" class="tab-view hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 class="text-xl font-bold text-slate-900">Maestro de Materiales y Carga Inicial</h2>
-          <p class="text-sm text-slate-500">Estructura jerárquica de 4 niveles conectada a <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Jerarquia_Materiales</code> y <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Plantilla_Inv_Inicial</code>.</p>
+          <h2 class="text-xl font-bold text-slate-900">Maestro de Materiales</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Jerarquía de 4 niveles y carga masiva de inventario inicial.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button id="btnCargaMasiva" onclick="ejecutarCargaMasiva()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
-            📥 Ejecutar Carga Masiva desde Plantilla
+          <button id="btnCargaMasiva" onclick="ejecutarCargaMasiva()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition">
+            📥 Carga Masiva Plantilla
           </button>
-          <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium text-slate-700">↻ Actualizar</button>
+          <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs sm:text-sm font-medium">↻ Actualizar</button>
         </div>
       </div>
 
-      <!-- Formulario de Alta Manual de Producto -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-        <h3 class="text-base font-bold text-slate-900 mb-1">Alta Manual de Producto / Servicio (con Stock Inicial Opcional)</h3>
-        <p class="text-xs text-slate-500 mb-4">Si ingresas cantidad inicial &gt; 0 en un <strong>BIEN</strong>, el sistema registra la entrada en Kardex y la partida de apertura (Inventario vs. Capital Social).</p>
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3">Alta Manual de Producto / Servicio</h3>
         <form onsubmit="enviarProductoManual(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">SKU *</label>
             <input id="pSku" type="text" required placeholder="LAP-020" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
           <div class="lg:col-span-2">
-            <label class="block text-xs font-medium text-slate-700 mb-1">Nombre / Descripción *</label>
-            <input id="pNombre" type="text" required placeholder="Laptop Lenovo ThinkPad E14 i5 16GB" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            <label class="block text-xs font-medium text-slate-700 mb-1">Nombre *</label>
+            <input id="pNombre" type="text" required placeholder="Laptop Lenovo ThinkPad E14" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Tipo de Ítem</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Tipo</label>
             <select id="pTipo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
               <option value="BIEN">BIEN</option>
               <option value="SERVICIO">SERVICIO</option>
             </select>
           </div>
-
-          <!-- 4 Niveles de Jerarquía -->
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 1 (Categoría)</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 1</label>
             <select id="pNivel1" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 2 (Tipo)</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 2</label>
             <select id="pNivel2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 3 (Segmento / Spec)</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 3</label>
             <select id="pNivel3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 4 (Marca)</label>
             <select id="pNivel4" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
           </div>
-
-          <!-- Valores Iniciales -->
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Cantidad Inicial</label>
             <input id="pCantidad" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Costo Unitario ($)</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Costo Unit. ($)</label>
             <input id="pCosto" type="number" step="0.01" min="0" value="0.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
           <div>
@@ -151,31 +162,25 @@
             <input id="pPrecio" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Referencia Apertura</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Referencia</label>
             <input id="pRef" type="text" placeholder="INV-INI-2026" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
-
-          <div class="lg:col-span-4 flex justify-end pt-1">
-            <button id="btnGuardarProducto" type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
-              + Guardar Producto Manual
-            </button>
+          <div class="lg:col-span-4 flex justify-end">
+            <button id="btnGuardarProducto" type="submit" class="w-full sm:w-auto px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg">+ Guardar Producto</button>
           </div>
         </form>
       </div>
 
-      <!-- Tabla de Productos -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 text-sm">
           <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
             <tr>
               <th class="px-4 py-3 text-left">SKU</th>
-              <th class="px-4 py-3 text-left">Producto / Servicio</th>
-              <th class="px-4 py-3 text-left">Tipo</th>
-              <th class="px-4 py-3 text-left">Jerarquía (N1 / N2 / N3 / N4)</th>
+              <th class="px-4 py-3 text-left">Producto</th>
+              <th class="px-4 py-3 text-left">Jerarquía</th>
               <th class="px-4 py-3 text-right">Stock</th>
               <th class="px-4 py-3 text-right">Costo Prom.</th>
-              <th class="px-4 py-3 text-right">Precio Venta</th>
-              <th class="px-4 py-3 text-right">Valor Inv.</th>
+              <th class="px-4 py-3 text-right">Precio</th>
             </tr>
           </thead>
           <tbody id="tablaProductos" class="divide-y divide-slate-100"></tbody>
@@ -183,54 +188,130 @@
       </div>
     </section>
 
-    <!-- 3. COMPRAS -->
+    <!-- 3. PASO 1: COMPRAS (BORRADOR CON CARRITO DE SKUs) -->
     <section id="view-compras" class="tab-view hidden space-y-6">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-        <h2 class="text-lg font-bold text-slate-900 mb-1">Registrar Compra (Entrada a Kardex + IVA Crédito 13%)</h2>
-        <p class="text-xs text-slate-500 mb-4">Recalcula automáticamente el <strong>Costo Promedio Ponderado</strong> del producto y genera la partida de compra.</p>
-        <form onsubmit="enviarCompra(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-          <div class="lg:col-span-2">
-            <label class="block text-xs font-medium text-slate-700 mb-1">Proveedor</label>
-            <input id="cProveedor" list="listaProveedores" type="text" required placeholder="Mayorista en Computación S.A." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Paso 1: Registrar Compra (Borrador)</h2>
+          <p class="text-xs text-slate-500">Agrega todos los SKUs de la factura. En este paso <strong>aún no se afecta el Kardex ni CxP</strong> hasta que se confirme en la pantalla <strong>Recepción MIGO</strong>.</p>
+        </div>
+
+        <!-- Encabezado de la Compra -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Proveedor *</label>
+            <input id="cProveedor" list="listaProveedores" type="text" placeholder="Mayorista en Computación S.A." class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
             <datalist id="listaProveedores"></datalist>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">SKU</label>
-            <input id="cSku" list="listaSkus" type="text" required placeholder="LAP-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            <label class="block text-xs font-medium text-slate-700 mb-1">N° CCF / Referencia *</label>
+            <input id="cReferencia" type="text" placeholder="CCF-2026-0105" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Cantidad</label>
-            <input id="cCantidad" type="number" step="0.01" min="0.01" value="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Costo Unit. ($)</label>
-            <input id="cCosto" type="number" step="0.01" min="0.01" required placeholder="600.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Condición</label>
-            <select id="cCondicion" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Condición de Pago</label>
+            <select id="cCondicion" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white">
               <option value="CREDITO">CRÉDITO (CxP)</option>
-              <option value="CONTADO">CONTADO</option>
+              <option value="CONTADO">CONTADO (Caja/Banco)</option>
             </select>
           </div>
-          <div class="lg:col-span-2">
-            <label class="block text-xs font-medium text-slate-700 mb-1">N° CCF / Referencia</label>
-            <input id="cReferencia" type="text" required placeholder="CCF-2026-0105" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+        </div>
+
+        <!-- Agregar SKU al Carrito -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-medium text-slate-700 mb-1">SKU del Producto</label>
+            <input id="itemSku" list="listaSkus" type="text" placeholder="Escribe o elige SKU (ej: LAP-001)" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" />
           </div>
-          <div class="lg:col-span-4 flex justify-end">
-            <button id="btnGuardarCompra" type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
-              + Ingresar Compra y Recalcular Costo
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Cantidad</label>
+            <input id="itemQty" type="number" step="0.01" min="0.01" value="1" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Costo Unit. sin IVA ($)</label>
+            <input id="itemCosto" type="number" step="0.01" min="0.01" placeholder="600.00" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <button type="button" onclick="agregarItemCarrito()" class="w-full px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">
+              + Agregar
             </button>
           </div>
-        </form>
+        </div>
+
+        <!-- Tabla Carrito -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+                <tr>
+                  <th class="px-4 py-2.5 text-left">SKU</th>
+                  <th class="px-4 py-2.5 text-left">Descripción</th>
+                  <th class="px-4 py-2.5 text-right">Cant.</th>
+                  <th class="px-4 py-2.5 text-right">Costo Unit.</th>
+                  <th class="px-4 py-2.5 text-right">Subtotal</th>
+                  <th class="px-4 py-2.5 text-center">Quitar</th>
+                </tr>
+              </thead>
+              <tbody id="tablaCarrito" class="divide-y divide-slate-100 bg-white">
+                <tr><td colspan="6" class="px-4 py-6 text-center text-slate-400 text-xs">No has agregado SKUs a esta compra todavía.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="bg-slate-50 px-4 py-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm">
+            <div class="flex flex-wrap gap-4 text-xs sm:text-sm">
+              <span>Subtotal: <strong id="cartSubtotal">$0.00</strong></span>
+              <span>IVA (13%): <strong id="cartIva">$0.00</strong></span>
+              <span class="text-emerald-700">Total: <strong id="cartTotal">$0.00</strong></span>
+            </div>
+            <button id="btnGuardarBorrador" onclick="guardarCompraBorrador()" class="w-full sm:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+              💾 Guardar Compra en Borrador
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- 4. VENTAS -->
+    <!-- 4. PASO 2: RECEPCIÓN MIGO (OPTIMIZADO PARA WEB Y CELULAR) -->
+    <section id="view-migo" class="tab-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Paso 2: Recepción MIGO (Bodega / Móvil)</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Verifica cada compra pendiente. Al confirmar, se actualiza el <strong>Kardex</strong>, se recalcula el <strong>Costo Promedio</strong> y se contabiliza la factura en <strong>CxP</strong>.</p>
+        </div>
+        <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium">↻ Actualizar Pendientes</button>
+      </div>
+
+      <!-- Tarjetas de Compras en BORRADOR (Mobile-First) -->
+      <div id="contenedorMigoPendientes" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-6 text-center text-sm text-slate-400 md:col-span-2">Cargando recepciones pendientes...</div>
+      </div>
+
+      <!-- Historial de Recepciones Confirmadas -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 font-semibold text-slate-700 text-sm">
+          Historial de Recepciones Contabilizadas (MIGO)
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-2.5 text-left">ID Compra</th>
+                <th class="px-4 py-2.5 text-left">Proveedor</th>
+                <th class="px-4 py-2.5 text-left">Referencia</th>
+                <th class="px-4 py-2.5 text-right">Total</th>
+                <th class="px-4 py-2.5 text-center">Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tablaMigoHistorial" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. VENTAS -->
     <section id="view-ventas" class="tab-view hidden space-y-6">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-        <h2 class="text-lg font-bold text-slate-900 mb-1">Registrar y Contabilizar Venta</h2>
-        <form onsubmit="enviarVenta(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end mt-3">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <h2 class="text-lg font-bold text-slate-900 mb-3">Registrar y Contabilizar Venta</h2>
+        <form onsubmit="enviarVenta(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
           <div class="lg:col-span-2">
             <label class="block text-xs font-medium text-slate-700 mb-1">Cliente</label>
             <input id="vCliente" list="listaClientes" type="text" required placeholder="Soluciones Digitales S.A." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
@@ -246,18 +327,18 @@
             <input id="vCantidad" type="number" step="0.01" min="0.01" value="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Total Gravado ($)</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Gravado ($)</label>
             <input id="vGravado" type="number" step="0.01" min="0.01" required placeholder="850.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Condición</label>
             <select id="vCondicion" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
               <option value="CONTADO">CONTADO</option>
-              <option value="CREDITO">CRÉDITO (CxC)</option>
+              <option value="CREDITO">CRÉDITO</option>
             </select>
           </div>
           <div class="lg:col-span-2">
-            <label class="block text-xs font-medium text-slate-700 mb-1">N° Doc / Referencia</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">N° Doc</label>
             <input id="vReferencia" type="text" required placeholder="FAC-2026-0001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
           <div>
@@ -268,25 +349,19 @@
             </select>
           </div>
           <div class="lg:col-span-3 flex justify-end">
-            <button id="btnGuardarVenta" type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
-              ✓ Confirmar Venta
-            </button>
+            <button id="btnGuardarVenta" type="submit" class="w-full sm:w-auto px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg">✓ Confirmar Venta</button>
           </div>
         </form>
       </div>
-
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 text-sm">
           <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
             <tr>
-              <th class="px-5 py-3 text-left">ID / Fecha</th>
-              <th class="px-5 py-3 text-left">Cliente</th>
-              <th class="px-5 py-3 text-left">SKU</th>
-              <th class="px-5 py-3 text-left">Condición</th>
-              <th class="px-5 py-3 text-right">Gravado</th>
-              <th class="px-5 py-3 text-right">IVA (13%)</th>
-              <th class="px-5 py-3 text-right">Total Pagar</th>
-              <th class="px-5 py-3 text-center">Estado</th>
+              <th class="px-4 py-3 text-left">ID</th>
+              <th class="px-4 py-3 text-left">Cliente</th>
+              <th class="px-4 py-3 text-left">SKU</th>
+              <th class="px-4 py-3 text-right">Total</th>
+              <th class="px-4 py-3 text-center">Estado</th>
             </tr>
           </thead>
           <tbody id="tablaVentas" class="divide-y divide-slate-100"></tbody>
@@ -294,74 +369,65 @@
       </div>
     </section>
 
-    <!-- 5. CXC Y CXP -->
+    <!-- 6. CXC / CXP -->
     <section id="view-cxc_cxp" class="tab-view hidden space-y-6">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <h2 class="text-lg font-bold text-slate-900 mb-3">Registrar Cobro (CxC) o Pago (CxP)</h2>
         <form onsubmit="enviarAbono(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Tipo de Operación</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Tipo</label>
             <select id="aTipo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
-              <option value="COBRO_CXC">Cobro a Cliente (Rebaja CxC)</option>
-              <option value="PAGO_CXP">Pago a Proveedor (Rebaja CxP)</option>
+              <option value="COBRO_CXC">Cobro a Cliente (CxC)</option>
+              <option value="PAGO_CXP">Pago a Proveedor (CxP)</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Referencia / Recibo</label>
-            <input id="aRef" type="text" required placeholder="REC-001 / Transf. Banco" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            <label class="block text-xs font-medium text-slate-700 mb-1">Referencia</label>
+            <input id="aRef" type="text" required placeholder="REC-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Monto ($)</label>
             <input id="aMonto" type="number" step="0.01" min="0.01" required placeholder="100.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
-          <button id="btnGuardarAbono" type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg">
-            Aplicar Movimiento
-          </button>
+          <button id="btnGuardarAbono" type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg">Aplicar</button>
         </form>
       </div>
-
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-3 bg-emerald-50 border-b border-emerald-100 font-semibold text-emerald-900 flex justify-between text-sm">
-            <span>Auxiliar CxC (110201)</span>
-            <span id="totalCxCBox">$0.00</span>
-          </div>
+          <div class="px-4 py-3 bg-emerald-50 border-b font-semibold text-emerald-900 flex justify-between text-sm"><span>Auxiliar CxC (110201)</span><span id="totalCxCBox">$0.00</span></div>
           <div id="listaCxC" class="divide-y divide-slate-100 text-xs"></div>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-3 bg-amber-50 border-b border-amber-100 font-semibold text-amber-900 flex justify-between text-sm">
-            <span>Auxiliar CxP (210101)</span>
-            <span id="totalCxPBox">$0.00</span>
-          </div>
+          <div class="px-4 py-3 bg-amber-50 border-b font-semibold text-amber-900 flex justify-between text-sm"><span>Auxiliar CxP (210101)</span><span id="totalCxPBox">$0.00</span></div>
           <div id="listaCxP" class="divide-y divide-slate-100 text-xs"></div>
         </div>
       </div>
     </section>
 
-    <!-- 6. BALANZA -->
+    <!-- 7. BALANZA -->
     <section id="view-balance" class="tab-view hidden space-y-6">
       <div class="flex justify-between items-center">
         <h2 class="text-xl font-bold text-slate-900">Balanza de Comprobación</h2>
-        <div id="badgeCuadre" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✓ Cuadrada</div>
+        <div id="badgeCuadre" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✓ Cuadrada</div>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 text-sm">
           <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
             <tr>
-              <th class="px-5 py-3 text-left">Código</th>
-              <th class="px-5 py-3 text-left">Cuenta Contable</th>
-              <th class="px-5 py-3 text-right">Debe</th>
-              <th class="px-5 py-3 text-right">Haber</th>
-              <th class="px-5 py-3 text-right">Saldo</th>
+              <th class="px-4 py-3 text-left">Código</th>
+              <th class="px-4 py-3 text-left">Cuenta</th>
+              <th class="px-4 py-3 text-right">Debe</th>
+              <th class="px-4 py-3 text-right">Haber</th>
+              <th class="px-4 py-3 text-right">Saldo</th>
             </tr>
           </thead>
           <tbody id="tablaBalance" class="divide-y divide-slate-100"></tbody>
           <tfoot class="bg-slate-900 text-white font-semibold">
             <tr>
-              <td colspan="2" class="px-5 py-3">TOTALES</td>
-              <td id="footDebe" class="px-5 py-3 text-right">$0.00</td>
-              <td id="footHaber" class="px-5 py-3 text-right">$0.00</td>
-              <td id="footDiff" class="px-5 py-3 text-right text-emerald-400">$0.00</td>
+              <td colspan="2" class="px-4 py-3">TOTALES</td>
+              <td id="footDebe" class="px-4 py-3 text-right">$0.00</td>
+              <td id="footHaber" class="px-4 py-3 text-right">$0.00</td>
+              <td id="footDiff" class="px-4 py-3 text-right text-emerald-400">$0.00</td>
             </tr>
           </tfoot>
         </table>
@@ -389,7 +455,9 @@
     let gasUrl = localStorage.getItem('erp_sv_gas_url') || DEFAULT_GAS_URL;
     const fmt = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-    // Respaldo local de Jerarquía de Materiales (por si aún no agregas `jerarquia` en doGet)
+    let cacheProductos = [];
+    let carritoCompra = [];
+
     const DEFAULT_JERARQUIA = {
       nivel_1: ['Hardware (Equipo)', 'Componentes / Repuestos', 'Accesorios', 'Servicios'],
       nivel_2: ['Laptop', 'Desktop', 'Monitores', 'Impresora', 'UPS', 'CPU', 'Fuentes', 'Cargadores', 'Cable de Datos', 'Tintas', 'Protector Electrico', 'Brazo para Monitores', 'Escanner de Barra', 'Memorias', 'Disco Duro', 'Cables', 'Mouse', 'Teclado', 'USB', 'Bocinas', 'Kit de Limpieza', 'Soporte Tecnico'],
@@ -416,14 +484,8 @@
 
     function openConfigModal() { document.getElementById('gasUrlInput').value = gasUrl; document.getElementById('configModal').classList.remove('hidden'); }
     function closeConfigModal() { document.getElementById('configModal').classList.add('hidden'); }
-    function guardarGasUrl() {
-      const v = document.getElementById('gasUrlInput').value.trim();
-      if (!v) return;
-      gasUrl = v; localStorage.setItem('erp_sv_gas_url', gasUrl); closeConfigModal(); cargarDatosSheets();
-    }
-    function restaurarUrlDefecto() {
-      gasUrl = DEFAULT_GAS_URL; localStorage.setItem('erp_sv_gas_url', gasUrl); closeConfigModal(); cargarDatosSheets();
-    }
+    function guardarGasUrl() { const v = document.getElementById('gasUrlInput').value.trim(); if (!v) return; gasUrl = v; localStorage.setItem('erp_sv_gas_url', gasUrl); closeConfigModal(); cargarDatosSheets(); }
+    function restaurarUrlDefecto() { gasUrl = DEFAULT_GAS_URL; localStorage.setItem('erp_sv_gas_url', gasUrl); closeConfigModal(); cargarDatosSheets(); }
 
     function showToast(msg, icon = '✅') {
       document.getElementById('toastIcon').textContent = icon;
@@ -437,18 +499,15 @@
       const b = document.getElementById('connBadge');
       b.textContent = txt;
       b.className = ok
-        ? 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-        : 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        ? 'inline-flex items-center px-2 py-1 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+        : 'inline-flex items-center px-2 py-1 rounded-full text-[11px] font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30';
     }
 
     function poblarSelectsJerarquia(rows) {
-      const fill = (selectId, field, fallback) => {
-        let vals = [];
-        if (Array.isArray(rows) && rows.length) {
-          vals = [...new Set(rows.map(r => String(r[field] || '').trim()).filter(Boolean))];
-        }
+      const fill = (id, field, fallback) => {
+        let vals = Array.isArray(rows) && rows.length ? [...new Set(rows.map(r => String(r[field] || '').trim()).filter(Boolean))] : [];
         if (!vals.length) vals = fallback;
-        document.getElementById(selectId).innerHTML = '<option value="">— Seleccionar —</option>' + vals.map(v => `<option value="${v}">${v}</option>`).join('');
+        document.getElementById(id).innerHTML = '<option value="">— Elegir —</option>' + vals.map(v => `<option value="${v}">${v}</option>`).join('');
       };
       fill('pNivel1', 'nivel_1', DEFAULT_JERARQUIA.nivel_1);
       fill('pNivel2', 'nivel_2', DEFAULT_JERARQUIA.nivel_2);
@@ -461,23 +520,24 @@
       try {
         const res = await fetch(gasUrl, { method: 'GET', redirect: 'follow' });
         const d = await res.json();
+        cacheProductos = d.productos || [];
         if (d.jerarquia) poblarSelectsJerarquia(d.jerarquia);
-        renderProductos(d.productos || []);
+        renderProductos(cacheProductos);
         renderTerceros(d.terceros || []);
         renderVentas(d.facturas || []);
+        renderMigo(d.compras || [], d.compras_detalle || []);
         renderBalance(d.balance || []);
         renderAuxiliares(d.cxc || [], d.cxp || []);
-        updateKPIs(d.productos || [], d.facturas || [], d.cxc || [], d.cxp || []);
-        setBadge('Google Sheets Conectado', true);
+        updateKPIs(cacheProductos, d.facturas || [], d.cxc || [], d.cxp || []);
+        setBadge('Conectado v' + (d.version || '?'), true);
       } catch (err) {
         setBadge('Sin conexión', false);
         showToast('Error al cargar: ' + err.message, '❌');
       }
     }
 
-    async function postGAS(payload, btnId, labelOrig, successFn) {
-      const btn = document.getElementById(btnId);
-      btn.disabled = true; btn.textContent = 'Procesando...';
+    async function postGAS(payload, btnEl, labelOrig, successFn) {
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Procesando...'; }
       try {
         const res = await fetch(gasUrl, {
           method: 'POST', redirect: 'follow',
@@ -486,17 +546,163 @@
         });
         const resp = await res.json();
         if (!resp.ok) throw new Error(resp.error);
-        showToast(successFn ? successFn(resp) : `Operación exitosa`, '✅');
+        showToast(successFn ? successFn(resp) : 'Operación exitosa', '✅');
         await cargarDatosSheets();
         return true;
       } catch (err) {
         showToast('Error: ' + err.message, '❌');
         return false;
       } finally {
-        btn.disabled = false; btn.textContent = labelOrig;
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = labelOrig; }
       }
     }
 
+    // -------------------------------------------------------------------------
+    // LÓGICA DEL CARRITO DE COMPRAS (PASO 1)
+    // -------------------------------------------------------------------------
+    function agregarItemCarrito() {
+      const sku = document.getElementById('itemSku').value.trim();
+      const qty = Number(document.getElementById('itemQty').value);
+      const costo = Number(document.getElementById('itemCosto').value);
+      if (!sku || qty <= 0 || costo <= 0) return showToast('Completa SKU, cantidad y costo válidos', '⚠️');
+
+      const prod = cacheProductos.find(p => String(p.sku).trim() === sku);
+      const nombre = prod ? prod.nombre : sku;
+      carritoCompra.push({ sku, nombre, cantidad: qty, costo_unitario: costo, subtotal: Number((qty * costo).toFixed(2)) });
+
+      document.getElementById('itemSku').value = '';
+      document.getElementById('itemQty').value = 1;
+      document.getElementById('itemCosto').value = '';
+      renderCarrito();
+    }
+
+    function quitarItemCarrito(idx) {
+      carritoCompra.splice(idx, 1);
+      renderCarrito();
+    }
+
+    function renderCarrito() {
+      const tbody = document.getElementById('tablaCarrito');
+      if (!carritoCompra.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400 text-xs">No has agregado SKUs a esta compra todavía.</td></tr>';
+      } else {
+        tbody.innerHTML = carritoCompra.map((it, i) => `
+          <tr>
+            <td class="px-4 py-2 font-mono text-xs">${it.sku}</td>
+            <td class="px-4 py-2 text-xs">${it.nombre}</td>
+            <td class="px-4 py-2 text-right">${it.cantidad}</td>
+            <td class="px-4 py-2 text-right">${fmt(it.costo_unitario)}</td>
+            <td class="px-4 py-2 text-right font-semibold">${fmt(it.subtotal)}</td>
+            <td class="px-4 py-2 text-center"><button onclick="quitarItemCarrito(${i})" class="text-red-500 hover:text-red-700 text-xs font-bold">✕</button></td>
+          </tr>`).join('');
+      }
+      const sub = carritoCompra.reduce((a, x) => a + x.subtotal, 0);
+      const iva = Number((sub * 0.13).toFixed(2));
+      document.getElementById('cartSubtotal').textContent = fmt(sub);
+      document.getElementById('cartIva').textContent = fmt(iva);
+      document.getElementById('cartTotal').textContent = fmt(sub + iva);
+    }
+
+    async function guardarCompraBorrador() {
+      const proveedor = document.getElementById('cProveedor').value.trim();
+      const referencia = document.getElementById('cReferencia').value.trim();
+      const condicion = document.getElementById('cCondicion').value;
+      if (!proveedor || !referencia) return showToast('Ingresa proveedor y N° CCF/referencia', '⚠️');
+      if (!carritoCompra.length) return showToast('Agrega al menos un SKU al carrito', '⚠️');
+
+      const btn = document.getElementById('btnGuardarBorrador');
+      const ok = await postGAS({
+        action: 'crear_compra_borrador',
+        data: { proveedor, referencia, condicion, items: carritoCompra }
+      }, btn, '💾 Guardar Compra en Borrador', (r) => `Compra ${r.idCompra} guardada en BORRADOR. Lista para Recepción MIGO.`);
+
+      if (ok) {
+        carritoCompra = [];
+        document.getElementById('cProveedor').value = '';
+        document.getElementById('cReferencia').value = '';
+        renderCarrito();
+        switchTab('migo');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDERIZADO Y CONFIRMACIÓN MIGO (PASO 2)
+    // -------------------------------------------------------------------------
+    function renderMigo(compras, detalles) {
+      const borradores = compras.filter(c => String(c.estado).toUpperCase() === 'BORRADOR');
+      const historial = compras.filter(c => String(c.estado).toUpperCase() === 'CONTABILIZADA');
+
+      const badge = document.getElementById('badgePendientesMigo');
+      if (borradores.length > 0) {
+        badge.textContent = borradores.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const cont = document.getElementById('contenedorMigoPendientes');
+      if (!borradores.length) {
+        cont.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 p-6 text-center text-sm text-slate-400 md:col-span-2">No hay compras pendientes de recepción en bodega.</div>';
+      } else {
+        cont.innerHTML = [...borradores].reverse().map(c => {
+          const items = detalles.filter(d => String(d.id_compra) === String(c.id));
+          const itemsHtml = items.map(it => `
+            <div class="flex justify-between text-xs py-1 border-b border-slate-100 last:border-0">
+              <span><strong class="font-mono text-slate-700">${it.sku}</strong> — ${it.nombre || ''}</span>
+              <span class="font-semibold text-slate-800 whitespace-nowrap ml-2">x${it.cantidad} (${fmt(it.costo_unitario)})</span>
+            </div>`).join('');
+
+          return `
+            <div class="bg-white rounded-xl border-2 border-amber-200 shadow-sm p-4 sm:p-5 flex flex-col justify-between space-y-4">
+              <div>
+                <div class="flex justify-between items-start gap-2">
+                  <div>
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 uppercase">Pendiente MIGO</span>
+                    <h3 class="font-bold text-slate-900 mt-1 text-base">${c.proveedor}</h3>
+                    <p class="text-xs text-slate-500 font-mono">${c.id} · Doc: ${c.referencia}</p>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-xs text-slate-500">${c.condicion}</div>
+                    <div class="text-lg font-bold text-slate-900">${fmt(c.total_pagar)}</div>
+                  </div>
+                </div>
+                <div class="mt-3 bg-slate-50 rounded-lg p-3 border border-slate-200">
+                  <div class="text-[11px] font-semibold text-slate-500 uppercase mb-1">Detalle de SKUs a recibir (${items.length})</div>
+                  ${itemsHtml || '<div class="text-xs text-slate-400">Sin líneas de detalle.</div>'}
+                </div>
+              </div>
+              <button onclick="confirmarMigo('${c.id}', this)" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
+                ✅ Confirmar Recepción, Costeo y CxP
+              </button>
+            </div>`;
+        }).join('');
+      }
+
+      document.getElementById('tablaMigoHistorial').innerHTML = historial.length
+        ? [...historial].reverse().map(c => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-mono text-xs">${c.id}</td>
+            <td class="px-4 py-2.5 font-medium">${c.proveedor}</td>
+            <td class="px-4 py-2.5 text-xs">${c.referencia}</td>
+            <td class="px-4 py-2.5 text-right font-semibold">${fmt(c.total_pagar)}</td>
+            <td class="px-4 py-2.5 text-center"><span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-800">CONTABILIZADA</span></td>
+          </tr>`).join('')
+        : '<tr><td colspan="5" class="px-4 py-5 text-center text-slate-400 text-xs">Sin recepciones contabilizadas aún.</td></tr>';
+    }
+
+    async function confirmarMigo(idCompra, btnEl) {
+      if (!confirm(`¿Confirmar la recepción física y contable de ${idCompra}?
+
+Esto ingresará los SKUs al Kardex, recalculará el costo promedio y generará la partida en Cuentas por Pagar.`)) return;
+      await postGAS({
+        action: 'confirmar_recepcion_compra',
+        data: { id_compra: idCompra }
+      }, btnEl, '✅ Confirmar Recepción, Costeo y CxP', (r) => `MIGO completado. Partida: ${r.numPartida}`);
+    }
+
+    // -------------------------------------------------------------------------
+    // OTROS FORMULARIOS Y RENDERS
+    // -------------------------------------------------------------------------
     async function enviarProductoManual(e) {
       e.preventDefault();
       const ok = await postGAS({
@@ -514,16 +720,13 @@
           precio_venta: Number(document.getElementById('pPrecio').value || 0),
           referencia: document.getElementById('pRef').value.trim()
         }
-      }, 'btnGuardarProducto', '+ Guardar Producto Manual', (r) => `Producto ${r.sku} guardado correctamente.`);
+      }, document.getElementById('btnGuardarProducto'), '+ Guardar Producto', (r) => `Producto ${r.sku} guardado.`);
       if (ok) e.target.reset();
     }
 
     async function ejecutarCargaMasiva() {
-      if (!confirm('¿Procesar todas las filas en estado PENDIENTE de la pestaña Plantilla_Inv_Inicial?')) return;
-      await postGAS({
-        action: 'cargar_inv_inicial_plantilla',
-        data: {}
-      }, 'btnCargaMasiva', '📥 Ejecutar Carga Masiva desde Plantilla', (r) => `Carga completada: ${r.procesados} ítems procesados (${fmt(r.totalInventarioInicial)}).`);
+      if (!confirm('¿Procesar filas PENDIENTES de Plantilla_Inv_Inicial?')) return;
+      await postGAS({ action: 'cargar_inv_inicial_plantilla', data: {} }, document.getElementById('btnCargaMasiva'), '📥 Carga Masiva Plantilla', (r) => `Cargados ${r.procesados} ítems.`);
     }
 
     async function enviarVenta(e) {
@@ -539,23 +742,7 @@
           modo_emision: document.getElementById('vModo').value,
           referencia: document.getElementById('vReferencia').value.trim()
         }
-      }, 'btnGuardarVenta', '✓ Confirmar Venta', (r) => `Partida generada: ${r.numPartida}`);
-      if (ok) e.target.reset();
-    }
-
-    async function enviarCompra(e) {
-      e.preventDefault();
-      const ok = await postGAS({
-        action: 'confirmar_compra',
-        data: {
-          proveedor: document.getElementById('cProveedor').value.trim(),
-          sku: document.getElementById('cSku').value.trim(),
-          cantidad: Number(document.getElementById('cCantidad').value),
-          costo_unitario: Number(document.getElementById('cCosto').value),
-          condicion: document.getElementById('cCondicion').value,
-          referencia: document.getElementById('cReferencia').value.trim()
-        }
-      }, 'btnGuardarCompra', '+ Ingresar Compra y Recalcular Costo', (r) => `Partida generada: ${r.numPartida}`);
+      }, document.getElementById('btnGuardarVenta'), '✓ Confirmar Venta', (r) => `Partida: ${r.numPartida}`);
       if (ok) e.target.reset();
     }
 
@@ -568,7 +755,7 @@
           referencia: document.getElementById('aRef').value.trim(),
           monto: Number(document.getElementById('aMonto').value)
         }
-      }, 'btnGuardarAbono', 'Aplicar Movimiento', (r) => `Partida generada: ${r.numPartida}`);
+      }, document.getElementById('btnGuardarAbono'), 'Aplicar', (r) => `Partida: ${r.numPartida}`);
       if (ok) e.target.reset();
     }
 
@@ -580,33 +767,27 @@
     function renderProductos(lista) {
       document.getElementById('listaSkus').innerHTML = lista.map(p => `<option value="${p.sku}">${p.nombre}</option>`).join('');
       document.getElementById('tablaProductos').innerHTML = lista.map(p => {
-        const val = p.tipo_item === 'BIEN' ? Number(p.stock_actual || 0) * Number(p.costo_promedio || 0) : 0;
         const jer = [p.nivel_1, p.nivel_2, p.nivel_3, p.nivel_4].filter(Boolean).join(' · ') || '—';
         return `<tr class="hover:bg-slate-50">
-          <td class="px-4 py-3 font-mono text-xs">${p.sku}</td>
-          <td class="px-4 py-3 font-medium">${p.nombre}</td>
-          <td class="px-4 py-3 text-xs">${p.tipo_item}</td>
-          <td class="px-4 py-3 text-xs text-slate-500">${jer}</td>
-          <td class="px-4 py-3 text-right font-semibold">${p.tipo_item === 'BIEN' ? Number(p.stock_actual || 0).toFixed(2) : '—'}</td>
-          <td class="px-4 py-3 text-right">${p.tipo_item === 'BIEN' ? fmt(p.costo_promedio) : '—'}</td>
-          <td class="px-4 py-3 text-right">${fmt(p.precio_venta)}</td>
-          <td class="px-4 py-3 text-right font-semibold text-emerald-700">${p.tipo_item === 'BIEN' ? fmt(val) : '—'}</td>
+          <td class="px-4 py-2.5 font-mono text-xs">${p.sku}</td>
+          <td class="px-4 py-2.5 font-medium text-xs sm:text-sm">${p.nombre}</td>
+          <td class="px-4 py-2.5 text-xs text-slate-500">${jer}</td>
+          <td class="px-4 py-2.5 text-right font-semibold">${p.tipo_item === 'BIEN' ? Number(p.stock_actual || 0).toFixed(2) : '—'}</td>
+          <td class="px-4 py-2.5 text-right">${p.tipo_item === 'BIEN' ? fmt(p.costo_promedio) : '—'}</td>
+          <td class="px-4 py-2.5 text-right">${fmt(p.precio_venta)}</td>
         </tr>`;
-      }).join('') || '<tr><td colspan="8" class="px-5 py-6 text-center text-slate-400">Sin productos registrados.</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="px-4 py-5 text-center text-slate-400">Sin productos.</td></tr>';
     }
 
     function renderVentas(lista) {
       document.getElementById('tablaVentas').innerHTML = [...lista].reverse().map(v => `
         <tr class="hover:bg-slate-50">
-          <td class="px-5 py-3 text-xs font-mono">${v.id}</td>
-          <td class="px-5 py-3 font-medium">${v.cliente}</td>
-          <td class="px-5 py-3 text-xs">${v.sku} (x${v.cantidad})</td>
-          <td class="px-5 py-3 text-xs">${v.condicion}</td>
-          <td class="px-5 py-3 text-right">${fmt(v.total_gravado)}</td>
-          <td class="px-5 py-3 text-right">${fmt(v.total_iva)}</td>
-          <td class="px-5 py-3 text-right font-semibold">${fmt(v.total_pagar)}</td>
-          <td class="px-5 py-3 text-center text-xs font-semibold">${v.estado}</td>
-        </tr>`).join('') || '<tr><td colspan="8" class="px-5 py-6 text-center text-slate-400">Sin facturas aún.</td></tr>';
+          <td class="px-4 py-2.5 text-xs font-mono">${v.id}</td>
+          <td class="px-4 py-2.5 font-medium text-xs sm:text-sm">${v.cliente}</td>
+          <td class="px-4 py-2.5 text-xs">${v.sku} (x${v.cantidad})</td>
+          <td class="px-4 py-2.5 text-right font-semibold">${fmt(v.total_pagar)}</td>
+          <td class="px-4 py-2.5 text-center text-xs font-semibold">${v.estado}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
     }
 
     function renderAuxiliares(cxc, cxp) {
@@ -614,10 +795,7 @@
       const sCxP = cxp.reduce((a, r) => a + (Number(r.haber || 0) - Number(r.debe || 0)), 0);
       document.getElementById('totalCxCBox').textContent = fmt(sCxC);
       document.getElementById('totalCxPBox').textContent = fmt(sCxP);
-
-      const fmtRow = (arr) => arr.length
-        ? [...arr].reverse().map(r => `<div class="px-5 py-2.5 flex justify-between"><div><div class="font-medium text-slate-800">${r.referencia}</div><div class="text-slate-400">${r.numero_partida}</div></div><div class="text-right font-mono">${Number(r.debe) > 0 ? '<span class="text-emerald-700">+'+fmt(r.debe)+'</span>' : '<span class="text-red-600">-'+fmt(r.haber)+'</span>'}</div></div>`).join('')
-        : '<div class="px-5 py-4 text-slate-400">Sin movimientos.</div>';
+      const fmtRow = (arr) => arr.length ? [...arr].reverse().map(r => `<div class="px-4 py-2 flex justify-between"><div><div class="font-medium">${r.referencia}</div><div class="text-slate-400">${r.numero_partida}</div></div><div class="font-mono">${Number(r.debe) > 0 ? '<span class="text-emerald-700">+'+fmt(r.debe)+'</span>' : '<span class="text-red-600">-'+fmt(r.haber)+'</span>'}</div></div>`).join('') : '<div class="px-4 py-4 text-slate-400">Sin movimientos.</div>';
       document.getElementById('listaCxC').innerHTML = fmtRow(cxc);
       document.getElementById('listaCxP').innerHTML = fmtRow(cxp);
     }
@@ -627,14 +805,8 @@
       document.getElementById('tablaBalance').innerHTML = lista.map(r => {
         const d = Number(r.debe || 0), h = Number(r.haber || 0);
         tD += d; tH += h;
-        return `<tr class="hover:bg-slate-50">
-          <td class="px-5 py-3 font-mono text-xs">${r.codigo}</td>
-          <td class="px-5 py-3 font-medium">${r.nombre}</td>
-          <td class="px-5 py-3 text-right">${fmt(d)}</td>
-          <td class="px-5 py-3 text-right">${fmt(h)}</td>
-          <td class="px-5 py-3 text-right font-semibold">${fmt(d - h)}</td>
-        </tr>`;
-      }).join('') || '<tr><td colspan="5" class="px-5 py-6 text-center text-slate-400">Sin movimientos.</td></tr>';
+        return `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-mono text-xs">${r.codigo}</td><td class="px-4 py-2.5 font-medium">${r.nombre}</td><td class="px-4 py-2.5 text-right">${fmt(d)}</td><td class="px-4 py-2.5 text-right">${fmt(h)}</td><td class="px-4 py-2.5 text-right font-semibold">${fmt(d - h)}</td></tr>`;
+      }).join('') || '<tr><td colspan="5" class="px-4 py-5 text-center text-slate-400">Sin movimientos.</td></tr>';
       document.getElementById('footDebe').textContent = fmt(tD);
       document.getElementById('footHaber').textContent = fmt(tH);
       document.getElementById('footDiff').textContent = fmt(tD - tH);
@@ -645,7 +817,6 @@
       const sCxC = cxc.reduce((a, r) => a + (Number(r.debe || 0) - Number(r.haber || 0)), 0);
       const sCxP = cxp.reduce((a, r) => a + (Number(r.haber || 0) - Number(r.debe || 0)), 0);
       const ventas = facturas.reduce((a, v) => a + Number(v.total_pagar || 0), 0);
-
       document.getElementById('kpiInventario').textContent = fmt(inv);
       document.getElementById('kpiCxC').textContent = fmt(sCxC);
       document.getElementById('kpiCxP').textContent = fmt(sCxP);
