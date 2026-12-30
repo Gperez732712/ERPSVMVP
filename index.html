@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — Completo (Google Sheets)</title>
+  <title>ERP Modular Ágil SV — Maestro de Materiales e Inventario Inicial</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -19,7 +19,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-xs text-slate-400">Inventarios · Compras · Ventas · CxC/CxP · Contabilidad</p>
+          <p class="text-xs text-slate-400">Inventarios · Jerarquía 4 Niveles · Compras · Ventas · CxC/CxP</p>
         </div>
       </div>
       <div class="flex items-center space-x-3">
@@ -35,7 +35,7 @@
   <nav class="bg-white border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-5 overflow-x-auto">
       <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-emerald-600 text-emerald-700 whitespace-nowrap">📊 Dashboard</button>
-      <button onclick="switchTab('productos')" id="tab-productos" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📦 Productos y Kardex</button>
+      <button onclick="switchTab('productos')" id="tab-productos" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📦 Maestro de Materiales</button>
       <button onclick="switchTab('compras')" id="tab-compras" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🛒 Compras</button>
       <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🧾 Ventas y Facturas</button>
       <button onclick="switchTab('cxc_cxp')" id="tab-cxc_cxp" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💳 CxC y CxP</button>
@@ -83,23 +83,99 @@
       </div>
     </section>
 
-    <!-- 2. PRODUCTOS Y KARDEX -->
+    <!-- 2. MAESTRO DE MATERIALES (ALTA MANUAL + CARGA MASIVA + LISTADO) -->
     <section id="view-productos" class="tab-view hidden space-y-6">
-      <div class="flex justify-between items-center">
-        <h2 class="text-xl font-bold text-slate-900">Productos y Existencias</h2>
-        <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium">↻ Actualizar</button>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Maestro de Materiales y Carga Inicial</h2>
+          <p class="text-sm text-slate-500">Estructura jerárquica de 4 niveles conectada a <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Jerarquia_Materiales</code> y <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">Plantilla_Inv_Inicial</code>.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnCargaMasiva" onclick="ejecutarCargaMasiva()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+            📥 Ejecutar Carga Masiva desde Plantilla
+          </button>
+          <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium text-slate-700">↻ Actualizar</button>
+        </div>
       </div>
+
+      <!-- Formulario de Alta Manual de Producto -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-base font-bold text-slate-900 mb-1">Alta Manual de Producto / Servicio (con Stock Inicial Opcional)</h3>
+        <p class="text-xs text-slate-500 mb-4">Si ingresas cantidad inicial &gt; 0 en un <strong>BIEN</strong>, el sistema registra la entrada en Kardex y la partida de apertura (Inventario vs. Capital Social).</p>
+        <form onsubmit="enviarProductoManual(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">SKU *</label>
+            <input id="pSku" type="text" required placeholder="LAP-020" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Nombre / Descripción *</label>
+            <input id="pNombre" type="text" required placeholder="Laptop Lenovo ThinkPad E14 i5 16GB" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Tipo de Ítem</label>
+            <select id="pTipo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="BIEN">BIEN</option>
+              <option value="SERVICIO">SERVICIO</option>
+            </select>
+          </div>
+
+          <!-- 4 Niveles de Jerarquía -->
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 1 (Categoría)</label>
+            <select id="pNivel1" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 2 (Tipo)</label>
+            <select id="pNivel2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 3 (Segmento / Spec)</label>
+            <select id="pNivel3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Nivel 4 (Marca)</label>
+            <select id="pNivel4" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
+          </div>
+
+          <!-- Valores Iniciales -->
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Cantidad Inicial</label>
+            <input id="pCantidad" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Costo Unitario ($)</label>
+            <input id="pCosto" type="number" step="0.01" min="0" value="0.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Precio Venta ($)</label>
+            <input id="pPrecio" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Referencia Apertura</label>
+            <input id="pRef" type="text" placeholder="INV-INI-2026" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+
+          <div class="lg:col-span-4 flex justify-end pt-1">
+            <button id="btnGuardarProducto" type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+              + Guardar Producto Manual
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tabla de Productos -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 text-sm">
           <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
             <tr>
-              <th class="px-5 py-3 text-left">SKU</th>
-              <th class="px-5 py-3 text-left">Producto / Servicio</th>
-              <th class="px-5 py-3 text-left">Tipo</th>
-              <th class="px-5 py-3 text-right">Stock</th>
-              <th class="px-5 py-3 text-right">Costo Prom.</th>
-              <th class="px-5 py-3 text-right">Precio Venta</th>
-              <th class="px-5 py-3 text-right">Valor Inv.</th>
+              <th class="px-4 py-3 text-left">SKU</th>
+              <th class="px-4 py-3 text-left">Producto / Servicio</th>
+              <th class="px-4 py-3 text-left">Tipo</th>
+              <th class="px-4 py-3 text-left">Jerarquía (N1 / N2 / N3 / N4)</th>
+              <th class="px-4 py-3 text-right">Stock</th>
+              <th class="px-4 py-3 text-right">Costo Prom.</th>
+              <th class="px-4 py-3 text-right">Precio Venta</th>
+              <th class="px-4 py-3 text-right">Valor Inv.</th>
             </tr>
           </thead>
           <tbody id="tablaProductos" class="divide-y divide-slate-100"></tbody>
@@ -313,7 +389,18 @@
     let gasUrl = localStorage.getItem('erp_sv_gas_url') || DEFAULT_GAS_URL;
     const fmt = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-    window.addEventListener('DOMContentLoaded', cargarDatosSheets);
+    // Respaldo local de Jerarquía de Materiales (por si aún no agregas `jerarquia` en doGet)
+    const DEFAULT_JERARQUIA = {
+      nivel_1: ['Hardware (Equipo)', 'Componentes / Repuestos', 'Accesorios', 'Servicios'],
+      nivel_2: ['Laptop', 'Desktop', 'Monitores', 'Impresora', 'UPS', 'CPU', 'Fuentes', 'Cargadores', 'Cable de Datos', 'Tintas', 'Protector Electrico', 'Brazo para Monitores', 'Escanner de Barra', 'Memorias', 'Disco Duro', 'Cables', 'Mouse', 'Teclado', 'USB', 'Bocinas', 'Kit de Limpieza', 'Soporte Tecnico'],
+      nivel_3: ['Ejecutiva', 'Escritorio', 'Gaming', 'Generico', 'Estándar', 'Inalambrico', 'Alambrico', 'DDR3', 'DDR4', 'SSD SATA', 'M.2 SATA', 'NVME', 'Mantenimiento Preventivo', 'Mantenimiento Correctivo'],
+      nivel_4: ['LENOVO', 'HP', 'SMARTVITT', 'DELL', 'INTEL NUC', 'ASUS', 'GIGABITES', 'MSI', 'ACER', 'XIAOMI', 'SAMSUNG', 'DAHUA', 'TPLINK', 'Orbitec', 'Seisa', 'Centra', 'Omega', 'NKT', 'MACROTECH']
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      poblarSelectsJerarquia([]);
+      cargarDatosSheets();
+    });
 
     function switchTab(tab) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
@@ -343,7 +430,7 @@
       document.getElementById('toastMsg').textContent = msg;
       const t = document.getElementById('toast');
       t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 4000);
+      setTimeout(() => t.classList.add('hidden'), 4500);
     }
 
     function setBadge(txt, ok) {
@@ -354,11 +441,27 @@
         : 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30';
     }
 
+    function poblarSelectsJerarquia(rows) {
+      const fill = (selectId, field, fallback) => {
+        let vals = [];
+        if (Array.isArray(rows) && rows.length) {
+          vals = [...new Set(rows.map(r => String(r[field] || '').trim()).filter(Boolean))];
+        }
+        if (!vals.length) vals = fallback;
+        document.getElementById(selectId).innerHTML = '<option value="">— Seleccionar —</option>' + vals.map(v => `<option value="${v}">${v}</option>`).join('');
+      };
+      fill('pNivel1', 'nivel_1', DEFAULT_JERARQUIA.nivel_1);
+      fill('pNivel2', 'nivel_2', DEFAULT_JERARQUIA.nivel_2);
+      fill('pNivel3', 'nivel_3', DEFAULT_JERARQUIA.nivel_3);
+      fill('pNivel4', 'nivel_4', DEFAULT_JERARQUIA.nivel_4);
+    }
+
     async function cargarDatosSheets() {
       setBadge('Sincronizando...', false);
       try {
         const res = await fetch(gasUrl, { method: 'GET', redirect: 'follow' });
         const d = await res.json();
+        if (d.jerarquia) poblarSelectsJerarquia(d.jerarquia);
         renderProductos(d.productos || []);
         renderTerceros(d.terceros || []);
         renderVentas(d.facturas || []);
@@ -372,7 +475,7 @@
       }
     }
 
-    async function postGAS(payload, btnId, labelOrig) {
+    async function postGAS(payload, btnId, labelOrig, successFn) {
       const btn = document.getElementById(btnId);
       btn.disabled = true; btn.textContent = 'Procesando...';
       try {
@@ -383,7 +486,7 @@
         });
         const resp = await res.json();
         if (!resp.ok) throw new Error(resp.error);
-        showToast(`Partida generada: ${resp.numPartida}`, '✅');
+        showToast(successFn ? successFn(resp) : `Operación exitosa`, '✅');
         await cargarDatosSheets();
         return true;
       } catch (err) {
@@ -392,6 +495,35 @@
       } finally {
         btn.disabled = false; btn.textContent = labelOrig;
       }
+    }
+
+    async function enviarProductoManual(e) {
+      e.preventDefault();
+      const ok = await postGAS({
+        action: 'crear_producto_manual',
+        data: {
+          sku: document.getElementById('pSku').value.trim(),
+          nombre: document.getElementById('pNombre').value.trim(),
+          tipo_item: document.getElementById('pTipo').value,
+          nivel_1: document.getElementById('pNivel1').value,
+          nivel_2: document.getElementById('pNivel2').value,
+          nivel_3: document.getElementById('pNivel3').value,
+          nivel_4: document.getElementById('pNivel4').value,
+          cantidad_inicial: Number(document.getElementById('pCantidad').value || 0),
+          costo_unitario: Number(document.getElementById('pCosto').value || 0),
+          precio_venta: Number(document.getElementById('pPrecio').value || 0),
+          referencia: document.getElementById('pRef').value.trim()
+        }
+      }, 'btnGuardarProducto', '+ Guardar Producto Manual', (r) => `Producto ${r.sku} guardado correctamente.`);
+      if (ok) e.target.reset();
+    }
+
+    async function ejecutarCargaMasiva() {
+      if (!confirm('¿Procesar todas las filas en estado PENDIENTE de la pestaña Plantilla_Inv_Inicial?')) return;
+      await postGAS({
+        action: 'cargar_inv_inicial_plantilla',
+        data: {}
+      }, 'btnCargaMasiva', '📥 Ejecutar Carga Masiva desde Plantilla', (r) => `Carga completada: ${r.procesados} ítems procesados (${fmt(r.totalInventarioInicial)}).`);
     }
 
     async function enviarVenta(e) {
@@ -407,7 +539,7 @@
           modo_emision: document.getElementById('vModo').value,
           referencia: document.getElementById('vReferencia').value.trim()
         }
-      }, 'btnGuardarVenta', '✓ Confirmar Venta');
+      }, 'btnGuardarVenta', '✓ Confirmar Venta', (r) => `Partida generada: ${r.numPartida}`);
       if (ok) e.target.reset();
     }
 
@@ -423,7 +555,7 @@
           condicion: document.getElementById('cCondicion').value,
           referencia: document.getElementById('cReferencia').value.trim()
         }
-      }, 'btnGuardarCompra', '+ Ingresar Compra y Recalcular Costo');
+      }, 'btnGuardarCompra', '+ Ingresar Compra y Recalcular Costo', (r) => `Partida generada: ${r.numPartida}`);
       if (ok) e.target.reset();
     }
 
@@ -436,7 +568,7 @@
           referencia: document.getElementById('aRef').value.trim(),
           monto: Number(document.getElementById('aMonto').value)
         }
-      }, 'btnGuardarAbono', 'Aplicar Movimiento');
+      }, 'btnGuardarAbono', 'Aplicar Movimiento', (r) => `Partida generada: ${r.numPartida}`);
       if (ok) e.target.reset();
     }
 
@@ -449,16 +581,18 @@
       document.getElementById('listaSkus').innerHTML = lista.map(p => `<option value="${p.sku}">${p.nombre}</option>`).join('');
       document.getElementById('tablaProductos').innerHTML = lista.map(p => {
         const val = p.tipo_item === 'BIEN' ? Number(p.stock_actual || 0) * Number(p.costo_promedio || 0) : 0;
+        const jer = [p.nivel_1, p.nivel_2, p.nivel_3, p.nivel_4].filter(Boolean).join(' · ') || '—';
         return `<tr class="hover:bg-slate-50">
-          <td class="px-5 py-3 font-mono text-xs">${p.sku}</td>
-          <td class="px-5 py-3 font-medium">${p.nombre}</td>
-          <td class="px-5 py-3 text-xs">${p.tipo_item}</td>
-          <td class="px-5 py-3 text-right font-semibold">${p.tipo_item === 'BIEN' ? Number(p.stock_actual || 0).toFixed(2) : '—'}</td>
-          <td class="px-5 py-3 text-right">${p.tipo_item === 'BIEN' ? fmt(p.costo_promedio) : '—'}</td>
-          <td class="px-5 py-3 text-right">${fmt(p.precio_venta)}</td>
-          <td class="px-5 py-3 text-right font-semibold text-emerald-700">${p.tipo_item === 'BIEN' ? fmt(val) : '—'}</td>
+          <td class="px-4 py-3 font-mono text-xs">${p.sku}</td>
+          <td class="px-4 py-3 font-medium">${p.nombre}</td>
+          <td class="px-4 py-3 text-xs">${p.tipo_item}</td>
+          <td class="px-4 py-3 text-xs text-slate-500">${jer}</td>
+          <td class="px-4 py-3 text-right font-semibold">${p.tipo_item === 'BIEN' ? Number(p.stock_actual || 0).toFixed(2) : '—'}</td>
+          <td class="px-4 py-3 text-right">${p.tipo_item === 'BIEN' ? fmt(p.costo_promedio) : '—'}</td>
+          <td class="px-4 py-3 text-right">${fmt(p.precio_venta)}</td>
+          <td class="px-4 py-3 text-right font-semibold text-emerald-700">${p.tipo_item === 'BIEN' ? fmt(val) : '—'}</td>
         </tr>`;
-      }).join('');
+      }).join('') || '<tr><td colspan="8" class="px-5 py-6 text-center text-slate-400">Sin productos registrados.</td></tr>';
     }
 
     function renderVentas(lista) {
