@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v9.0 (Detalle de Ventas por Columna)</title>
+  <title>ERP Modular Ágil SV — v10.0 (Correlativo, Impresión y PDF M&M COMPUTER)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -19,7 +19,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">Correlativo Auto · Vendedores · Ventas Detalladas</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">Correlativo Auto · Impresión PDF M&M COMPUTER</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -321,14 +321,13 @@
             <tr>
               <th class="px-3 py-3 text-left whitespace-nowrap">Fecha creación</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Hora</th>
-              <th class="px-3 py-3 text-left whitespace-nowrap">Doc</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Correlativo Factura</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Vendedor</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Cliente</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Segmento</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Código / SKU</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Descripción SKU</th>
               <th class="px-3 py-3 text-right whitespace-nowrap">Cant.</th>
-              <th class="px-3 py-3 text-right whitespace-nowrap">Comisión</th>
               <th class="px-3 py-3 text-right whitespace-nowrap">Venta Bruta</th>
               <th class="px-3 py-3 text-right whitespace-nowrap">Descuento</th>
               <th class="px-3 py-3 text-right whitespace-nowrap">IVA (13%)</th>
@@ -336,6 +335,7 @@
               <th class="px-3 py-3 text-center whitespace-nowrap">Condición</th>
               <th class="px-3 py-3 text-right whitespace-nowrap">Días Crédito</th>
               <th class="px-3 py-3 text-center whitespace-nowrap">Estado</th>
+              <th class="px-3 py-3 text-center whitespace-nowrap">Recibo / PDF</th>
             </tr>
           </thead>
           <tbody id="tablaVentas" class="divide-y divide-slate-100"></tbody>
@@ -1141,19 +1141,168 @@
       return d.toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
 
+    function obtenerCorrelativoMostrar(v, idxOriginal) {
+      if (v.numero_doc && String(v.numero_doc).trim() !== '') return String(v.numero_doc).trim();
+      const d = v.fecha ? new Date(v.fecha) : new Date();
+      const anio = isNaN(d.getTime()) ? new Date().getFullYear() : d.getFullYear();
+      return `FAC-${anio}-${String(idxOriginal + 1).padStart(4, '0')}`;
+    }
+
+    function imprimirReciboPDF(idxOriginal) {
+      const v = cacheFacturas[idxOriginal];
+      if (!v) return;
+      const prod = cacheProductos.find(p => String(p.sku).trim() === String(v.sku).trim());
+      const descSku = prod ? prod.nombre : v.sku;
+      const cli = cacheTerceros.find(t => String(t.nombre || '').trim().toLowerCase() === String(v.cliente || '').trim().toLowerCase());
+      const duiCli = cli ? (cli.dui || cli.nit || '') : '';
+      const docMostrar = obtenerCorrelativoMostrar(v, idxOriginal);
+      const fechaStr = formatearSoloFecha(v.fecha);
+      const vndNombre = v.vendedor_nombre || '';
+      const qty = Number(v.cantidad || 1);
+      const totalNeta = Number(v.total_pagar || 0);
+      const precioUnit = qty > 0 ? totalNeta / qty : totalNeta;
+      const pagoTxt = (v.condicion || 'CONTADO') === 'CONTADO' ? 'EFECTIVO' : `CRÉDITO (${Number(v.dias_credito || 30)} DÍAS)`;
+
+      const win = window.open('', '_blank', 'width=850,height=700');
+      if (!win) {
+        showToast('Permite las ventanas emergentes para imprimir o descargar el PDF.', '⚠️');
+        return;
+      }
+      win.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Recibo ${docMostrar} - M&M COMPUTER</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
+    body { margin: 20px; color: #111; background: #fff; }
+    .no-print { margin-bottom: 16px; display: flex; gap: 10px; justify-content: flex-end; }
+    .btn { padding: 8px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .btn-print { background: #0f172a; color: #fff; }
+    .btn-close { background: #e2e8f0; color: #0f172a; }
+    .recibo { max-width: 780px; margin: 0 auto; border: 2px solid #1e293b; padding: 18px 22px; }
+    .header { text-align: center; border-bottom: 2px solid #1e293b; padding-bottom: 10px; margin-bottom: 12px; }
+    .brand { font-size: 26px; font-weight: 900; letter-spacing: 1px; margin: 0; color: #0f172a; }
+    .subbrand { font-size: 13px; font-weight: 700; margin: 2px 0; }
+    .addr { font-size: 11px; color: #334155; margin: 2px 0; }
+    .title-row { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; }
+    .doc-title { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
+    .doc-num { font-size: 14px; font-weight: 700; color: #b91c1c; border: 1.5px solid #b91c1c; padding: 3px 10px; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    th, td { border: 1px solid #334155; padding: 6px 8px; }
+    th { background: #f1f5f9; text-align: center; font-weight: 700; text-transform: uppercase; font-size: 11px; }
+    .info-table td { border: 1px solid #64748b; }
+    .label { font-weight: 700; font-size: 11px; color: #1e293b; width: 14%; background: #f8fafc; }
+    .right { text-align: right; }
+    .center { text-align: center; }
+    .garantia { font-size: 10.5px; color: #1e293b; line-height: 1.4; }
+    .firma-box { margin-top: 38px; text-align: center; font-size: 11px; font-weight: 700; }
+    .firma-line { width: 240px; border-top: 1px solid #0f172a; margin: 0 auto 4px; }
+    @media print {
+      .no-print { display: none !important; }
+      body { margin: 0; }
+      .recibo { border: 2px solid #000; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir / Guardar como PDF</button>
+    <button class="btn btn-close" onclick="window.close()">Cerrar</button>
+  </div>
+  <div class="recibo">
+    <div class="header">
+      <p class="brand">M&amp;M</p>
+      <p class="subbrand">M&amp;M COMPUTER</p>
+      <p class="addr">SAN SALVADOR, SAN SALVADOR</p>
+      <p class="addr">CENTRO COMERCIAL LAS PULGAS LOCAL #32-33 PASILLO #4 &nbsp;·&nbsp; Teléfono: 6171-4079</p>
+    </div>
+
+    <div class="title-row">
+      <span class="doc-title">RECIBO</span>
+      <span class="doc-num">N° ${docMostrar}</span>
+    </div>
+
+    <table class="info-table">
+      <tr>
+        <td class="label">CLIENTE</td>
+        <td style="width:36%">${v.cliente || ''}</td>
+        <td class="label">VENDEDOR</td>
+        <td style="width:20%">${vndNombre}</td>
+        <td class="label">FECHA:</td>
+        <td style="width:14%">${fechaStr}</td>
+      </tr>
+      <tr>
+        <td class="label">DUI:</td>
+        <td colspan="5">${duiCli}</td>
+      </tr>
+    </table>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:12%">CANTIDAD</th>
+          <th style="width:16%">UNIDA (P.U.)</th>
+          <th style="width:54%">DETALLE Y ESPECIFICACIONES</th>
+          <th style="width:18%">TOTAL</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="height: 110px; vertical-align: top;">
+          <td class="center" style="font-size:13px; font-weight:700;">${qty}</td>
+          <td class="right">${fmt(precioUnit)}</td>
+          <td><strong>${v.sku}</strong> — ${descSku}</td>
+          <td class="right" style="font-weight:700;">${fmt(totalNeta)}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table>
+      <tr>
+        <td class="label center" style="width:14%">TIENDA</td>
+        <td class="center" style="width:8%; font-weight:700;">X</td>
+        <td class="label center" style="width:14%">ENVIO</td>
+        <td class="center" style="width:8%;">&#9744;</td>
+        <td class="label center" style="width:18%">REPARTIDOR</td>
+        <td style="width:38%"></td>
+      </tr>
+      <tr>
+        <td class="label center">PAGO:</td>
+        <td colspan="5" style="font-weight:700;">${pagoTxt}</td>
+      </tr>
+      <tr>
+        <td colspan="4" class="garantia">
+          <strong>GARANTIA</strong><br>
+          NO SE HACEN DEVOLUCIONES DE EFECTIVO......<br>
+          La garantía aplica todo y cuando el equipo no sea manipulado, golpeado, o por derrame de líquido.
+        </td>
+        <td class="label center" style="font-size:13px;">TOTAL</td>
+        <td class="right" style="font-size:16px; font-weight:900;">${fmt(totalNeta)}</td>
+      </tr>
+    </table>
+
+    <div class="firma-box">
+      <div class="firma-line"></div>
+      FIRMA CLIENTE
+    </div>
+  </div>
+</body>
+</html>`);
+      win.document.close();
+      setTimeout(() => { win.focus(); }, 200);
+    }
+
     function renderVentas(lista) {
-      document.getElementById('tablaVentas').innerHTML = [...lista].reverse().map(v => {
+      document.getElementById('tablaVentas').innerHTML = [...lista].map((v, idxOriginal) => ({ v, idxOriginal })).reverse().map(({ v, idxOriginal }) => {
         const prod = cacheProductos.find(p => String(p.sku).trim() === String(v.sku).trim());
         const descSku = prod ? prod.nombre : '—';
         const segNombre = v.segmento_precio || 'PUBLICO';
         const segBadge = `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-50 text-indigo-700 border border-indigo-100">${segNombre}</span>`;
-        const docMostrar = v.numero_doc || v.id;
+        const docMostrar = obtenerCorrelativoMostrar(v, idxOriginal);
         const fechaStr = formatearSoloFecha(v.fecha);
         const horaStr = formatearSoloHora(v.fecha);
         const vndNombre = v.vendedor_nombre || '—';
-        const comision = Number(v.comision_monto || 0);
 
-        // Venta Bruta, Descuento, IVA y Venta Neta
         const gravado = Number(v.total_gravado || 0);
         const iva = Number(v.total_iva || 0);
         const ventaNeta = Number(v.total_pagar || 0);
@@ -1181,7 +1330,6 @@
           <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-slate-800">${v.sku}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${descSku}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-right font-semibold">${Number(v.cantidad || 0)}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-emerald-700">${fmt(comision)}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono">${fmt(ventaBruta)}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-amber-700">${descuento > 0 ? '-' + fmt(descuento) : fmt(0)}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-slate-600">${fmt(iva)}</td>
@@ -1189,6 +1337,9 @@
           <td class="px-3 py-2.5 whitespace-nowrap text-center">${condicion}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-right">${diasCred}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-center">${estadoBadge}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-center">
+            <button type="button" onclick="imprimirReciboPDF(${idxOriginal})" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold rounded-md transition">🖨️ Imprimir / PDF</button>
+          </td>
         </tr>`;
       }).join('') || '<tr><td colspan="17" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
     }
