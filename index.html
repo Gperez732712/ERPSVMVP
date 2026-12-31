@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v12.0 (Comprobante de Compra Carta Completo sin Texto Garantía)</title>
+  <title>ERP Modular Ágil SV — v8.2 (ERP modular)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -59,7 +59,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-xl font-bold text-slate-900">Resumen Ejecutivo</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Datos en vivo desde <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code> (v6.0).</p>
+          <p class="text-xs sm:text-sm text-slate-500">Datos en vivo desde <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code> (v8.2).</p>
         </div>
         <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium text-slate-700">↻ Sincronizar</button>
       </div>
@@ -411,14 +411,57 @@
           <button id="btnGuardarAbono" type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg">Aplicar</button>
         </form>
       </div>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 bg-emerald-50 border-b font-semibold text-emerald-900 flex justify-between text-sm"><span>Auxiliar CxC (110201)</span><span id="totalCxCBox">$0.00</span></div>
-          <div id="listaCxC" class="divide-y divide-slate-100 text-xs"></div>
+      <!-- Resumen rápido en la misma pantalla -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-emerald-800">Total CxC (110201)</p>
+            <p class="text-[11px] text-emerald-700">Por cobrar a clientes</p>
+          </div>
+          <span id="totalCxCBox" class="text-xl font-bold text-emerald-900 font-mono">$0.00</span>
         </div>
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 bg-amber-50 border-b font-semibold text-amber-900 flex justify-between text-sm"><span>Auxiliar CxP (210101)</span><span id="totalCxPBox">$0.00</span></div>
-          <div id="listaCxP" class="divide-y divide-slate-100 text-xs"></div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-amber-800">Total CxP (210101)</p>
+            <p class="text-[11px] text-amber-700">Por pagar a proveedores</p>
+          </div>
+          <span id="totalCxPBox" class="text-xl font-bold text-amber-900 font-mono">$0.00</span>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex justify-between items-center text-white">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-300">Posición Neta</p>
+            <p class="text-[11px] text-slate-400">CxC − CxP</p>
+          </div>
+          <span id="totalNetoCxCCxP" class="text-xl font-bold font-mono text-emerald-400">$0.00</span>
+        </div>
+      </div>
+
+      <!-- Tabla unificada de CxC y CxP a nivel de columna -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-800">Auxiliar Unificado: Cuentas por Cobrar (CxC) y por Pagar (CxP)</h3>
+          <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs font-semibold">
+            <button type="button" onclick="filtrarAuxiliar('TODOS')" id="filtro-aux-TODOS" class="px-3 py-1 rounded-md bg-slate-900 text-white">Todos</button>
+            <button type="button" onclick="filtrarAuxiliar('CXC')" id="filtro-aux-CXC" class="px-3 py-1 rounded-md text-emerald-700 hover:bg-emerald-50">CxC (110201)</button>
+            <button type="button" onclick="filtrarAuxiliar('CXP')" id="filtro-aux-CXP" class="px-3 py-1 rounded-md text-amber-700 hover:bg-amber-50">CxP (210101)</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+              <tr>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Cuenta</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Fecha</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Partida</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Referencia / Tercero</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th>
+                <th class="px-3 py-3 text-center whitespace-nowrap">Estado</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Cargo (Debe)</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Abono (Haber)</th>
+              </tr>
+            </thead>
+            <tbody id="tablaAuxiliaresUnificada" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -589,8 +632,10 @@
       setBadge('Sincronizando...', false);
       try {
         const res = await fetch(gasUrl, { method: 'GET', redirect: 'follow' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const d = await res.json();
-        cacheProductos = d.productos || [];
+        if (!d || typeof d !== 'object' || d.error) throw new Error(d?.error || 'Respuesta inválida del servidor');
+        cacheProductos = Array.isArray(d.productos) ? d.productos : [];
         cacheTerceros = d.terceros || [];
         cacheFacturas = d.facturas || [];
         cacheVendedores = d.vendedores || [];
@@ -622,8 +667,9 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const resp = await res.json();
-        if (!resp.ok) throw new Error(resp.error);
+        if (!resp || resp.ok !== true) throw new Error(resp?.error || 'El servidor no confirmó la operación.');
         showToast(successFn ? successFn(resp) : 'Operación exitosa', '✅');
         await cargarDatosSheets();
         return true;
@@ -669,6 +715,7 @@
       const dias_credito = condicion === 'CREDITO' ? Number(document.getElementById('cDiasCredito').value || 30) : 0;
       if (!proveedor || !referencia) return showToast('Ingresa proveedor y N° CCF/referencia', '⚠️');
       if (!carritoCompra.length) return showToast('Agrega al menos una línea al carrito', '⚠️');
+      if (carritoCompra.some(x => !x.sku || !(Number(x.cantidad) > 0) || !(Number(x.costo_unitario) >= 0))) return showToast('Revisa SKU, cantidades y costos de la compra.', '⚠️');
       const ok = await postGAS({
         action: 'crear_compra_borrador',
         data: { proveedor, referencia, condicion, dias_credito, tipo_compra: tipoCompraActual, items: carritoCompra }
@@ -876,10 +923,12 @@
       const costoRaw = document.getElementById(`mg-costo-${idCompra}`).value;
       const costo = costoRaw !== '' ? Number(costoRaw) : 0;
 
-      if (!sku || qty <= 0) return showToast('Completa SKU y cantidad válida', '⚠️');
+      if (!sku || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(costo) || costo < 0) return showToast('Completa SKU, cantidad y costo válidos', '⚠️');
       const prodExistente = cacheProductos.find(p => String(p.sku).trim() === sku);
 
       if (!migoDesgloseMap[idCompra]) migoDesgloseMap[idCompra] = [];
+      // Cualquier cambio invalida el prorrateo anterior: se debe volver a asignar.
+      migoDesgloseMap[idCompra].forEach(x => { x.subtotal_asignado = 0; x.costo_unitario = 0; });
       migoDesgloseMap[idCompra].push({
         sku,
         nombre: prodExistente ? prodExistente.nombre : nombre,
@@ -895,7 +944,11 @@
     }
 
     function quitarSkuDesgloseMigo(idCompra, idx) {
-      if (migoDesgloseMap[idCompra]) { migoDesgloseMap[idCompra].splice(idx, 1); renderMigo(cacheCompras, cacheDetalles); }
+      if (migoDesgloseMap[idCompra]) {
+        migoDesgloseMap[idCompra].splice(idx, 1);
+        migoDesgloseMap[idCompra].forEach(x => { x.subtotal_asignado = 0; x.costo_unitario = 0; });
+        renderMigo(cacheCompras, cacheDetalles);
+      }
     }
 
     async function confirmarMigo(idCompra, tipo, subtotalFactura, btnEl) {
@@ -955,24 +1008,97 @@
       }
     }
 
+    let cacheCxC = [];
+    let cacheCxP = [];
+    let filtroAuxActual = 'TODOS';
+
+    function filtrarAuxiliar(tipo) {
+      filtroAuxActual = tipo;
+      ['TODOS', 'CXC', 'CXP'].forEach(t => {
+        const b = document.getElementById(`filtro-aux-${t}`);
+        if (!b) return;
+        if (t === tipo) {
+          b.className = t === 'CXC'
+            ? 'px-3 py-1 rounded-md bg-emerald-600 text-white'
+            : t === 'CXP'
+              ? 'px-3 py-1 rounded-md bg-amber-600 text-white'
+              : 'px-3 py-1 rounded-md bg-slate-900 text-white';
+        } else {
+          b.className = t === 'CXC'
+            ? 'px-3 py-1 rounded-md text-emerald-700 hover:bg-emerald-50'
+            : t === 'CXP'
+              ? 'px-3 py-1 rounded-md text-amber-700 hover:bg-amber-50'
+              : 'px-3 py-1 rounded-md text-slate-700 hover:bg-slate-100';
+        }
+      });
+      renderAuxiliares(cacheCxC, cacheCxP);
+    }
+
+    function obtenerFechaVencimientoTexto(r, tipo) {
+      const esCargoCxC = tipo === 'CXC' && Number(r.debe || 0) > 0;
+      const esCargoCxP = tipo === 'CXP' && Number(r.haber || 0) > 0;
+      if (!esCargoCxC && !esCargoCxP) return '—';
+      let venc = null;
+      let est = false;
+      if (r.fecha_vencimiento) {
+        venc = new Date(r.fecha_vencimiento);
+      } else if (r.fecha) {
+        venc = new Date(r.fecha);
+        venc.setDate(venc.getDate() + 30);
+        est = true;
+      }
+      if (!venc || isNaN(venc.getTime())) return '—';
+      return venc.toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric' }) + (est ? ' (est.)' : '');
+    }
+
     function renderAuxiliares(cxc, cxp) {
-      const sCxC = cxc.reduce((a, r) => a + (Number(r.debe || 0) - Number(r.haber || 0)), 0);
-      const sCxP = cxp.reduce((a, r) => a + (Number(r.haber || 0) - Number(r.debe || 0)), 0);
+      cacheCxC = cxc || [];
+      cacheCxP = cxp || [];
+
+      const sCxC = cacheCxC.reduce((a, r) => a + (Number(r.debe || 0) - Number(r.haber || 0)), 0);
+      const sCxP = cacheCxP.reduce((a, r) => a + (Number(r.haber || 0) - Number(r.debe || 0)), 0);
+      const sNeto = sCxC - sCxP;
+
       document.getElementById('totalCxCBox').textContent = fmt(sCxC);
       document.getElementById('totalCxPBox').textContent = fmt(sCxP);
+      const netoEl = document.getElementById('totalNetoCxCCxP');
+      if (netoEl) {
+        netoEl.textContent = fmt(sNeto);
+        netoEl.className = sNeto >= 0 ? 'text-xl font-bold font-mono text-emerald-400' : 'text-xl font-bold font-mono text-red-400';
+      }
 
-      const fmtRow = (arr, tipo) => arr.length ? [...arr].reverse().map(r => `
-        <div class="px-4 py-2.5 flex justify-between items-center gap-2">
-          <div>
-            <div class="font-medium text-slate-800">${r.referencia}</div>
-            <div class="text-slate-400 text-[10px] mb-1">${r.numero_partida}</div>
-            ${calcularBadgeVencimiento(r, tipo)}
-          </div>
-          <div class="font-mono whitespace-nowrap">${Number(r.debe) > 0 ? '<span class="text-emerald-700">+'+fmt(r.debe)+'</span>' : '<span class="text-red-600">-'+fmt(r.haber)+'</span>'}</div>
-        </div>`).join('') : '<div class="px-4 py-4 text-slate-400">Sin movimientos.</div>';
+      const combinar = [];
+      if (filtroAuxActual === 'TODOS' || filtroAuxActual === 'CXC') {
+        cacheCxC.forEach(r => combinar.push({ ...r, _tipo: 'CXC' }));
+      }
+      if (filtroAuxActual === 'TODOS' || filtroAuxActual === 'CXP') {
+        cacheCxP.forEach(r => combinar.push({ ...r, _tipo: 'CXP' }));
+      }
+      combinar.sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
 
-      document.getElementById('listaCxC').innerHTML = fmtRow(cxc, 'CXC');
-      document.getElementById('listaCxP').innerHTML = fmtRow(cxp, 'CXP');
+      const tbody = document.getElementById('tablaAuxiliaresUnificada');
+      if (!tbody) return;
+      tbody.innerHTML = combinar.length ? combinar.map(r => {
+        const esCxC = r._tipo === 'CXC';
+        const cuentaBadge = esCxC
+          ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap">CxC · 110201</span>'
+          : '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">CxP · 210101</span>';
+        const fechaStr = formatearSoloFecha(r.fecha);
+        const vencStr = obtenerFechaVencimientoTexto(r, r._tipo);
+        const badgeEstado = calcularBadgeVencimiento(r, r._tipo) || '<span class="text-slate-400">—</span>';
+        const debeVal = Number(r.debe || 0);
+        const haberVal = Number(r.haber || 0);
+        return `<tr class="hover:bg-slate-50">
+          <td class="px-3 py-2.5 whitespace-nowrap">${cuentaBadge}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fechaStr}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-500">${r.numero_partida || '—'}</td>
+          <td class="px-3 py-2.5 font-medium text-slate-800 min-w-[220px]">${r.referencia || '—'}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${vencStr}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-center">${badgeEstado}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${debeVal > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-300'}">${debeVal > 0 ? fmt(debeVal) : '—'}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${haberVal > 0 ? 'text-red-600 font-semibold' : 'text-slate-300'}">${haberVal > 0 ? fmt(haberVal) : '—'}</td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin movimientos en esta vista.</td></tr>';
     }
 
     // -------------------------------------------------------------------------
