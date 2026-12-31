@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — Compras (Lote / Detalle) & MIGO v5.2</title>
+  <title>ERP Modular Ágil SV — v6.0 (Días Crédito, Alertas CxC/CxP y Prorrateo MIGO)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -19,7 +19,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">Compras Lote/Detalle · MIGO + Maestro de Materiales</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">Días de Crédito · Alertas CxC/CxP · MIGO con Prorrateo Automático</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -58,7 +58,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-xl font-bold text-slate-900">Resumen Ejecutivo</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Datos en vivo desde <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code>.</p>
+          <p class="text-xs sm:text-sm text-slate-500">Datos en vivo desde <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code> (v6.0).</p>
         </div>
         <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium text-slate-700">↻ Sincronizar</button>
       </div>
@@ -88,12 +88,12 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button onclick="switchTab('compras')" class="text-left bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl p-4 transition">
-          <div class="font-semibold text-indigo-900 text-sm">🛒 Paso 1: Registrar Compra (Lote o Detalle SKU)</div>
-          <p class="text-xs text-indigo-700 mt-1">Permite facturar como <strong>LOTE</strong> (ej. LT001 "Lote de PC") o con <strong>DETALLE</strong> de SKUs.</p>
+          <div class="font-semibold text-indigo-900 text-sm">🛒 Paso 1: Registrar Compra (Lote o Detalle + Días Crédito)</div>
+          <p class="text-xs text-indigo-700 mt-1">Define el plazo en días para el control automático de vencimientos en CxP.</p>
         </button>
         <button onclick="switchTab('migo')" class="text-left bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl p-4 transition">
-          <div class="font-semibold text-amber-900 text-sm">🚚 Paso 2: Recepción MIGO (Desglose + Nuevos SKUs)</div>
-          <p class="text-xs text-amber-700 mt-1">Desglosa el lote, crea nuevos SKUs con sus 4 niveles del Maestro de Materiales y contabiliza CxP.</p>
+          <div class="font-semibold text-amber-900 text-sm">🚚 Paso 2: Recepción MIGO (Cantidades + Prorrateo Auto)</div>
+          <p class="text-xs text-amber-700 mt-1">Ingresa primero las cantidades de cada SKU y asigna el costo total del borrador en un clic.</p>
         </button>
       </div>
     </section>
@@ -141,7 +141,7 @@
       </div>
     </section>
 
-    <!-- 3. PASO 1: COMPRAS (BORRADOR — LOTE O DETALLE) -->
+    <!-- 3. PASO 1: COMPRAS (BORRADOR — LOTE O DETALLE + DÍAS DE CRÉDITO) -->
     <section id="view-compras" class="tab-view hidden space-y-6">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -155,14 +155,23 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Proveedor *</label><input id="cProveedor" list="listaProveedores" type="text" placeholder="Mayorista en Computación S.A." class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" /><datalist id="listaProveedores"></datalist></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">N° CCF / Referencia *</label><input id="cReferencia" type="text" placeholder="CCF-2026-0105" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" /></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Condición de Pago</label><select id="cCondicion" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white"><option value="CREDITO">CRÉDITO (CxP)</option><option value="CONTADO">CONTADO (Caja/Banco)</option></select></div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div class="sm:col-span-4"><label class="block text-xs font-medium text-slate-700 mb-1">Proveedor *</label><input id="cProveedor" list="listaProveedores" type="text" placeholder="Mayorista en Computación S.A." class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" /><datalist id="listaProveedores"></datalist></div>
+          <div class="sm:col-span-3"><label class="block text-xs font-medium text-slate-700 mb-1">N° CCF / Referencia *</label><input id="cReferencia" type="text" placeholder="CCF-0000000153" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" /></div>
+          <div class="sm:col-span-3"><label class="block text-xs font-medium text-slate-700 mb-1">Condición de Pago</label>
+            <select id="cCondicion" onchange="toggleDiasCreditoCompra()" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="CREDITO">CRÉDITO (CxP)</option>
+              <option value="CONTADO">CONTADO (Caja/Banco)</option>
+            </select>
+          </div>
+          <div id="wrapDiasCompra" class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Días Crédito</label>
+            <input id="cDiasCredito" type="number" min="0" value="30" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white" />
+          </div>
         </div>
 
         <div id="bloqueLoteInfo" class="bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs rounded-lg p-3">
-          <strong>Modo LOTE activo:</strong> Registra la factura tal cual viene (ej. SKU <code>LT001</code>, descripción <em>"Lote de PC"</em>, precio unitario = valor gravado). En <strong>Paso 2: Recepción MIGO</strong> podrás desglosar y crear los nuevos SKUs con todos sus datos del Maestro de Materiales.
+          <strong>Modo LOTE activo:</strong> Registra la factura tal cual viene (ej. SKU <code>LT001</code>, descripción <em>"Lote de PC"</em>, precio unitario = valor gravado). En <strong>Paso 2: Recepción MIGO</strong> ingresarás las cantidades de cada SKU real y el sistema prorrateará automáticamente el costo total del borrador.
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
@@ -201,7 +210,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-xl font-bold text-slate-900">Paso 2: Recepción MIGO (Bodega / Móvil)</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Si la compra es un <strong>LOTE</strong> (o activas <em>Desglosar Lote</em>), puedes añadir SKUs existentes o <strong>crear nuevos SKUs</strong> con los datos del Maestro de Materiales antes de costear y contabilizar CxP.</p>
+          <p class="text-xs sm:text-sm text-slate-500">Agrega todos los SKUs recibidos con sus <strong>cantidades</strong>. Cuando termines, pulsa <strong>⚖️ Asignar Costo Automáticamente</strong> para distribuir el total del borrador.</p>
         </div>
         <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium">↻ Actualizar</button>
       </div>
@@ -223,19 +232,28 @@
       </div>
     </section>
 
-    <!-- 5. VENTAS -->
+    <!-- 5. VENTAS (CON DÍAS DE CRÉDITO) -->
     <section id="view-ventas" class="tab-view hidden space-y-6">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <h2 class="text-lg font-bold text-slate-900 mb-3">Registrar y Contabilizar Venta</h2>
-        <form onsubmit="enviarVenta(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
-          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Cliente</label><input id="vCliente" list="listaClientes" type="text" required placeholder="Soluciones Digitales S.A." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /><datalist id="listaClientes"></datalist></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">SKU</label><input id="vSku" list="listaSkus" type="text" required placeholder="LAP-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /><datalist id="listaSkus"></datalist></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Cantidad</label><input id="vCantidad" type="number" step="0.01" min="0.01" value="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Gravado ($)</label><input id="vGravado" type="number" step="0.01" min="0.01" required placeholder="850.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Condición</label><select id="vCondicion" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="CONTADO">CONTADO</option><option value="CREDITO">CRÉDITO</option></select></div>
-          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">N° Doc</label><input id="vReferencia" type="text" required placeholder="FAC-2026-0001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Modo</label><select id="vModo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="INTERNO">INTERNO</option><option value="DTE_MH">API DTE MH</option></select></div>
-          <div class="lg:col-span-3 flex justify-end"><button id="btnGuardarVenta" type="submit" class="w-full sm:w-auto px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg">✓ Confirmar Venta</button></div>
+        <form onsubmit="enviarVenta(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-3"><label class="block text-xs font-medium text-slate-700 mb-1">Cliente</label><input id="vCliente" list="listaClientes" type="text" required placeholder="Soluciones Digitales S.A." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /><datalist id="listaClientes"></datalist></div>
+          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">SKU</label><input id="vSku" list="listaSkus" type="text" required placeholder="LAP-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /><datalist id="listaSkus"></datalist></div>
+          <div class="lg:col-span-1"><label class="block text-xs font-medium text-slate-700 mb-1">Cant.</label><input id="vCantidad" type="number" step="0.01" min="0.01" value="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Gravado ($)</label><input id="vGravado" type="number" step="0.01" min="0.01" required placeholder="850.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Condición</label>
+            <select id="vCondicion" onchange="toggleDiasCreditoVenta()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="CONTADO">CONTADO</option>
+              <option value="CREDITO">CRÉDITO</option>
+            </select>
+          </div>
+          <div id="wrapDiasVenta" class="lg:col-span-2 hidden">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Días Crédito</label>
+            <input id="vDiasCredito" type="number" min="0" value="30" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div class="lg:col-span-3"><label class="block text-xs font-medium text-slate-700 mb-1">N° Doc</label><input id="vReferencia" type="text" required placeholder="FAC-2026-0001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Modo</label><select id="vModo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="INTERNO">INTERNO</option><option value="DTE_MH">API DTE MH</option></select></div>
+          <div class="lg:col-span-7 flex justify-end"><button id="btnGuardarVenta" type="submit" class="w-full sm:w-auto px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg">✓ Confirmar Venta</button></div>
         </form>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
@@ -246,10 +264,13 @@
       </div>
     </section>
 
-    <!-- 6. CXC / CXP -->
+    <!-- 6. CXC / CXP (CON ALERTAS DE VENCIMIENTO RESPECTO A LA FECHA DE HOY) -->
     <section id="view-cxc_cxp" class="tab-view hidden space-y-6">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
-        <h2 class="text-lg font-bold text-slate-900 mb-3">Registrar Cobro (CxC) o Pago (CxP)</h2>
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 mb-3">
+          <h2 class="text-lg font-bold text-slate-900">Registrar Cobro (CxC) o Pago (CxP)</h2>
+          <span id="fechaHoyBadge" class="text-xs font-medium text-slate-500"></span>
+        </div>
         <form onsubmit="enviarAbono(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
           <div><label class="block text-xs font-medium text-slate-700 mb-1">Tipo</label><select id="aTipo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="COBRO_CXC">Cobro a Cliente (CxC)</option><option value="PAGO_CXP">Pago a Proveedor (CxP)</option></select></div>
           <div><label class="block text-xs font-medium text-slate-700 mb-1">Referencia</label><input id="aRef" type="text" required placeholder="REC-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
@@ -258,8 +279,14 @@
         </form>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 py-3 bg-emerald-50 border-b font-semibold text-emerald-900 flex justify-between text-sm"><span>Auxiliar CxC (110201)</span><span id="totalCxCBox">$0.00</span></div><div id="listaCxC" class="divide-y divide-slate-100 text-xs"></div></div>
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"><div class="px-4 py-3 bg-amber-50 border-b font-semibold text-amber-900 flex justify-between text-sm"><span>Auxiliar CxP (210101)</span><span id="totalCxPBox">$0.00</span></div><div id="listaCxP" class="divide-y divide-slate-100 text-xs"></div></div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-emerald-50 border-b font-semibold text-emerald-900 flex justify-between text-sm"><span>Auxiliar CxC (110201)</span><span id="totalCxCBox">$0.00</span></div>
+          <div id="listaCxC" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-amber-50 border-b font-semibold text-amber-900 flex justify-between text-sm"><span>Auxiliar CxP (210101)</span><span id="totalCxPBox">$0.00</span></div>
+          <div id="listaCxP" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
       </div>
     </section>
 
@@ -307,9 +334,20 @@
     };
 
     window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('fechaHoyBadge').textContent = 'Fecha de hoy: ' + new Date().toLocaleDateString('es-SV');
       poblarSelectsJerarquia([]);
       cargarDatosSheets();
     });
+
+    function toggleDiasCreditoCompra() {
+      const esCred = document.getElementById('cCondicion').value === 'CREDITO';
+      document.getElementById('wrapDiasCompra').classList.toggle('hidden', !esCred);
+    }
+
+    function toggleDiasCreditoVenta() {
+      const esCred = document.getElementById('vCondicion').value === 'CREDITO';
+      document.getElementById('wrapDiasVenta').classList.toggle('hidden', !esCred);
+    }
 
     function getListaNivel(field) {
       if (Array.isArray(cacheJerarquia) && cacheJerarquia.length) {
@@ -318,7 +356,6 @@
       }
       return DEFAULT_JERARQUIA[field] || [];
     }
-
     function optionsHtml(field) {
       return '<option value="">— Elegir —</option>' + getListaNivel(field).map(v => `<option value="${v}">${v}</option>`).join('');
     }
@@ -464,11 +501,12 @@
       const proveedor = document.getElementById('cProveedor').value.trim();
       const referencia = document.getElementById('cReferencia').value.trim();
       const condicion = document.getElementById('cCondicion').value;
+      const dias_credito = condicion === 'CREDITO' ? Number(document.getElementById('cDiasCredito').value || 30) : 0;
       if (!proveedor || !referencia) return showToast('Ingresa proveedor y N° CCF/referencia', '⚠️');
       if (!carritoCompra.length) return showToast('Agrega al menos una línea al carrito', '⚠️');
       const ok = await postGAS({
         action: 'crear_compra_borrador',
-        data: { proveedor, referencia, condicion, tipo_compra: tipoCompraActual, items: carritoCompra }
+        data: { proveedor, referencia, condicion, dias_credito, tipo_compra: tipoCompraActual, items: carritoCompra }
       }, document.getElementById('btnGuardarBorrador'), '💾 Guardar Compra en Borrador', (r) => `Compra ${r.idCompra} guardada en BORRADOR.`);
       if (ok) {
         carritoCompra = []; document.getElementById('cProveedor').value = ''; document.getElementById('cReferencia').value = '';
@@ -477,20 +515,18 @@
     }
 
     // -------------------------------------------------------------------------
-    // PASO 2: MIGO — DETECCIÓN AUTOMÁTICA DE LOTE + CREACIÓN DE NUEVOS SKUs
+    // PASO 2: MIGO — ASIGNACIÓN AUTOMÁTICA DE COSTOS DEL LOTE POR CANTIDADES
     // -------------------------------------------------------------------------
     function detectarTipoCompra(c, itemsFactura) {
       if (migoForzarLoteMap[c.id] === true) return 'LOTE';
       if (migoForzarLoteMap[c.id] === false) return 'DETALLE';
       if (String(c.tipo_compra || '').toUpperCase() === 'LOTE') return 'LOTE';
-      // Detección inteligente: si alguna línea contiene "lote" o SKU es "1" / empieza con "LT"
       const pareceLote = (itemsFactura || []).some(it =>
         /lote/i.test(String(it.nombre || '')) ||
         String(it.sku || '').trim() === '1' ||
         /^LT\d+/i.test(String(it.sku || '').trim())
       );
-      if (pareceLote) return 'LOTE';
-      return 'DETALLE';
+      return pareceLote ? 'LOTE' : 'DETALLE';
     }
 
     function toggleModoLoteMigo(idCompra, activar) {
@@ -501,14 +537,38 @@
     function autocompletarSkuMigo(idCompra) {
       const sku = document.getElementById(`mg-sku-${idCompra}`).value.trim();
       const prod = cacheProductos.find(p => String(p.sku).trim() === sku);
-      const boxNuevo = document.getElementById(`mg-nuevo-box-${idCompra}`);
       if (prod) {
         document.getElementById(`mg-nombre-${idCompra}`).value = prod.nombre || '';
         document.getElementById(`mg-precio-${idCompra}`).value = prod.precio_venta || '';
-        if (boxNuevo) boxNuevo.classList.add('opacity-70');
-      } else {
-        if (boxNuevo) boxNuevo.classList.remove('opacity-70');
       }
+    }
+
+    // Prorratea el valor gravado total del borrador entre todos los SKUs según sus cantidades
+    function asignarCostosAutomaticoMigo(idCompra, subtotalFactura) {
+      const desglose = migoDesgloseMap[idCompra] || [];
+      if (!desglose.length) return showToast('Primero agrega los SKUs y sus cantidades.', '⚠️');
+      const totalUnidades = desglose.reduce((a, x) => a + Number(x.cantidad || 0), 0);
+      if (totalUnidades <= 0) return showToast('La suma de cantidades debe ser mayor a 0.', '⚠️');
+
+      const costoUnitPromedio = subtotalFactura / totalUnidades;
+      let acumulado = 0;
+
+      desglose.forEach((d, idx) => {
+        if (idx === desglose.length - 1) {
+          const remanente = Number((subtotalFactura - acumulado).toFixed(2));
+          d.costo_unitario = Number((remanente / d.cantidad).toFixed(4));
+          d.subtotal_asignado = remanente;
+        } else {
+          const cUnit = Number(costoUnitPromedio.toFixed(2));
+          const sub = Number((cUnit * d.cantidad).toFixed(2));
+          d.costo_unitario = cUnit;
+          d.subtotal_asignado = sub;
+          acumulado += sub;
+        }
+      });
+
+      showToast(`Costos asignados automáticamente sobre ${fmt(subtotalFactura)} (${totalUnidades} uds).`, '⚖️');
+      renderMigo(cacheCompras, cacheDetalles);
     }
 
     function renderMigo(compras, detalles) {
@@ -529,8 +589,14 @@
           const esLote = tipo === 'LOTE';
           if (!migoDesgloseMap[c.id]) migoDesgloseMap[c.id] = [];
 
+          const subtotalFactura = Number(c.subtotal_gravado || 0);
+          const desglose = migoDesgloseMap[c.id];
+          const sumDesglose = desglose.reduce((a, x) => a + (x.subtotal_asignado !== undefined ? Number(x.subtotal_asignado) : Number(x.cantidad) * Number(x.costo_unitario || 0)), 0);
+          const diff = Number((subtotalFactura - sumDesglose).toFixed(2));
+          const diasCred = c.dias_credito !== undefined && c.dias_credito !== '' ? ` · ${c.dias_credito} días créd.` : '';
+
           const badgeTipo = esLote
-            ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-800 uppercase">LOTE — Desglosar y Crear SKUs</span>'
+            ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-800 uppercase">LOTE — Desglosar y Costear</span>'
             : '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 uppercase">DETALLE — Verificar SKUs</span>';
 
           const itemsFacturaHtml = itemsFactura.map(it => `
@@ -539,85 +605,53 @@
               <span class="font-semibold text-slate-800 whitespace-nowrap ml-2">x${it.cantidad} (${fmt(it.costo_unitario)})</span>
             </div>`).join('');
 
-          const subtotalFactura = Number(c.subtotal_gravado || 0);
-          const desglose = migoDesgloseMap[c.id];
-          const sumDesglose = desglose.reduce((a, x) => a + (x.cantidad * x.costo_unitario), 0);
-          const diff = Number((subtotalFactura - sumDesglose).toFixed(2));
-
           const seccionDesgloseLote = esLote ? `
             <div class="bg-indigo-50/70 rounded-xl p-4 border border-indigo-200 space-y-3">
-              <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 text-xs">
-                <span class="font-bold text-indigo-900">Desglose de SKUs del Lote (existentes o nuevos con datos del Maestro)</span>
-                <span class="font-mono ${Math.abs(diff) < 0.01 ? 'text-emerald-700 font-bold' : 'text-amber-700 font-semibold'}">
+              <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 text-xs">
+                <span class="font-bold text-indigo-900">1. Digita las cantidades de cada SKU (costo opcional hasta el final)</span>
+                <span class="font-mono ${Math.abs(diff) < 0.05 ? 'text-emerald-700 font-bold' : 'text-amber-700 font-semibold'}">
                   Por costear: ${fmt(diff)}
                 </span>
               </div>
 
-              <!-- Formulario completo para agregar SKU existente o crear nuevo SKU -->
-              <div id="mg-nuevo-box-${c.id}" class="bg-white p-3 rounded-lg border border-indigo-100 space-y-2.5">
+              <div class="bg-white p-3 rounded-lg border border-indigo-100 space-y-2.5">
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                  <div class="sm:col-span-3">
-                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">SKU *</label>
-                    <input id="mg-sku-${c.id}" list="listaSkus" oninput="autocompletarSkuMigo('${c.id}')" type="text" placeholder="Ej: LAP-HP-01" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" />
-                  </div>
-                  <div class="sm:col-span-5">
-                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Nombre / Descripción (si es nuevo) *</label>
-                    <input id="mg-nombre-${c.id}" type="text" placeholder="Laptop HP ProBook 450 G10" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" />
-                  </div>
-                  <div class="sm:col-span-2">
-                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Tipo</label>
-                    <select id="mg-tipo-${c.id}" class="w-full px-2 py-2 border border-slate-300 rounded-lg text-xs bg-white">
-                      <option value="BIEN">BIEN</option>
-                      <option value="SERVICIO">SERVICIO</option>
-                    </select>
-                  </div>
-                  <div class="sm:col-span-2">
-                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Precio Venta ($)</label>
-                    <input id="mg-precio-${c.id}" type="number" step="0.01" min="0" placeholder="750.00" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" />
-                  </div>
+                  <div class="sm:col-span-3"><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">SKU *</label><input id="mg-sku-${c.id}" list="listaSkus" oninput="autocompletarSkuMigo('${c.id}')" type="text" placeholder="Ej: LAP-HP-01" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" /></div>
+                  <div class="sm:col-span-5"><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Nombre (si es nuevo)</label><input id="mg-nombre-${c.id}" type="text" placeholder="Laptop HP ProBook 450" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" /></div>
+                  <div class="sm:col-span-2"><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Tipo</label><select id="mg-tipo-${c.id}" class="w-full px-2 py-2 border border-slate-300 rounded-lg text-xs bg-white"><option value="BIEN">BIEN</option><option value="SERVICIO">SERVICIO</option></select></div>
+                  <div class="sm:col-span-2"><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Precio Venta</label><input id="mg-precio-${c.id}" type="number" step="0.01" min="0" placeholder="750.00" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" /></div>
                 </div>
-
-                <!-- 4 niveles del Maestro de Materiales -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 1 (Categoría)</label><select id="mg-n1-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_1')}</select></div>
-                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 2 (Tipo)</label><select id="mg-n2-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_2')}</select></div>
-                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 3 (Spec)</label><select id="mg-n3-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_3')}</select></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 1</label><select id="mg-n1-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_1')}</select></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 2</label><select id="mg-n2-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_2')}</select></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 3</label><select id="mg-n3-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_3')}</select></div>
                   <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 4 (Marca)</label><select id="mg-n4-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_4')}</select></div>
                 </div>
-
-                <!-- Cantidad, Costo y Botón Añadir -->
                 <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end pt-1">
-                  <div class="sm:col-span-3">
-                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Cantidad *</label>
-                    <input id="mg-qty-${c.id}" type="number" step="0.01" min="0.01" value="1" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" />
-                  </div>
-                  <div class="sm:col-span-4">
-                    <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Costo Unitario s/IVA ($) *</label>
-                    <input id="mg-costo-${c.id}" type="number" step="0.01" min="0.01" placeholder="500.00" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" />
-                  </div>
-                  <div class="col-span-2 sm:col-span-5">
-                    <button type="button" onclick="agregarSkuDesgloseMigo('${c.id}')" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition">
-                      + Añadir SKU al Desglose del Lote
-                    </button>
-                  </div>
+                  <div class="sm:col-span-3"><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Cantidad *</label><input id="mg-qty-${c.id}" type="number" step="0.01" min="0.01" value="1" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" /></div>
+                  <div class="sm:col-span-4"><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Costo Unit. (opcional)</label><input id="mg-costo-${c.id}" type="number" step="0.01" min="0" placeholder="Auto al finalizar" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" /></div>
+                  <div class="col-span-2 sm:col-span-5"><button type="button" onclick="agregarSkuDesgloseMigo('${c.id}')" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition">+ Añadir SKU al Desglose</button></div>
                 </div>
               </div>
 
-              <!-- Lista de SKUs ya desglosados -->
-              <div id="mg-list-${c.id}" class="space-y-1.5">
+              <div class="space-y-1.5">
                 ${desglose.length ? desglose.map((d, idx) => `
                   <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 bg-white px-3 py-2 rounded-lg border border-indigo-100 text-xs">
                     <div>
                       <strong class="font-mono text-indigo-800">${d.sku}</strong> — <span class="font-medium">${d.nombre}</span>
                       ${d.es_nuevo ? '<span class="ml-1 px-1.5 py-0.5 text-[9px] font-bold rounded bg-emerald-100 text-emerald-800">NUEVO SKU</span>' : ''}
-                      <div class="text-[10px] text-slate-500">${[d.nivel_1, d.nivel_2, d.nivel_3, d.nivel_4].filter(Boolean).join(' · ') || 'Catálogo existente'} · PV: ${fmt(d.precio_venta)}</div>
                     </div>
                     <div class="flex items-center gap-3 self-end sm:self-center">
-                      <span class="font-semibold whitespace-nowrap">x${d.cantidad} @ ${fmt(d.costo_unitario)} = <strong>${fmt(d.cantidad * d.costo_unitario)}</strong></span>
+                      <span class="font-semibold whitespace-nowrap">x${d.cantidad} @ ${d.costo_unitario > 0 ? fmt(d.costo_unitario) : '<em class="text-amber-600">Pendiente</em>'} = <strong>${fmt(d.subtotal_asignado !== undefined ? d.subtotal_asignado : d.cantidad * d.costo_unitario)}</strong></span>
                       <button onclick="quitarSkuDesgloseMigo('${c.id}', ${idx})" class="text-red-500 hover:text-red-700 font-bold">✕</button>
                     </div>
-                  </div>`).join('') : '<div class="text-[11px] text-indigo-700/80">Agrega los SKUs reales que integran este lote hasta completar ' + fmt(subtotalFactura) + '.</div>'}
+                  </div>`).join('') : '<div class="text-[11px] text-indigo-700/80">Agrega todos los SKUs con sus cantidades y luego presiona el botón de asignación automática de costos.</div>'}
               </div>
+
+              ${desglose.length ? `
+                <button type="button" onclick="asignarCostosAutomaticoMigo('${c.id}', ${subtotalFactura})" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg shadow-sm transition">
+                  ⚖️ 2. Asignar Costo Automáticamente desde Borrador (${fmt(subtotalFactura)})
+                </button>` : ''}
             </div>` : '';
 
           return `
@@ -632,23 +666,20 @@
                     </button>
                   </div>
                   <h3 class="font-bold text-slate-900 mt-1.5 text-base">${c.proveedor}</h3>
-                  <p class="text-xs text-slate-500 font-mono">${c.id} · Doc: ${c.referencia} · ${c.condicion}</p>
+                  <p class="text-xs text-slate-500 font-mono">${c.id} · Doc: ${c.referencia} · ${c.condicion}${diasCred}</p>
                 </div>
                 <div class="text-left sm:text-right text-xs space-y-0.5">
                   <div class="text-slate-500">Gravado: <strong>${fmt(subtotalFactura)}</strong> · IVA: <strong>${fmt(c.iva_credito)}</strong></div>
                   <div class="text-lg font-bold text-slate-900">Total: ${fmt(c.total_pagar)}</div>
                 </div>
               </div>
-
               <div class="bg-slate-50 rounded-lg p-3 border border-slate-200">
                 <div class="text-[11px] font-semibold text-slate-500 uppercase mb-1">Facturado en Borrador (${itemsFactura.length})</div>
                 ${itemsFacturaHtml || '<div class="text-xs text-slate-400">Sin líneas.</div>'}
               </div>
-
               ${seccionDesgloseLote}
-
               <button onclick="confirmarMigo('${c.id}', '${tipo}', ${subtotalFactura}, this)" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl shadow-sm transition">
-                ✅ Confirmar Recepción, Costeo y CxP
+                ✅ 3. Confirmar Recepción, Costeo y CxP
               </button>
             </div>`;
         }).join('');
@@ -677,9 +708,10 @@
       const nivel_3 = document.getElementById(`mg-n3-${idCompra}`).value;
       const nivel_4 = document.getElementById(`mg-n4-${idCompra}`).value;
       const qty = Number(document.getElementById(`mg-qty-${idCompra}`).value);
-      const costo = Number(document.getElementById(`mg-costo-${idCompra}`).value);
+      const costoRaw = document.getElementById(`mg-costo-${idCompra}`).value;
+      const costo = costoRaw !== '' ? Number(costoRaw) : 0;
 
-      if (!sku || qty <= 0 || costo <= 0) return showToast('Completa SKU, cantidad y costo unitario válidos', '⚠️');
+      if (!sku || qty <= 0) return showToast('Completa SKU y cantidad válida', '⚠️');
       const prodExistente = cacheProductos.find(p => String(p.sku).trim() === sku);
 
       if (!migoDesgloseMap[idCompra]) migoDesgloseMap[idCompra] = [];
@@ -691,42 +723,73 @@
         nivel_1, nivel_2, nivel_3, nivel_4,
         cantidad: qty,
         costo_unitario: costo,
+        subtotal_asignado: costo > 0 ? Number((qty * costo).toFixed(2)) : 0,
         es_nuevo: !prodExistente
       });
       renderMigo(cacheCompras, cacheDetalles);
     }
 
     function quitarSkuDesgloseMigo(idCompra, idx) {
-      if (migoDesgloseMap[idCompra]) {
-        migoDesgloseMap[idCompra].splice(idx, 1);
-        renderMigo(cacheCompras, cacheDetalles);
-      }
+      if (migoDesgloseMap[idCompra]) { migoDesgloseMap[idCompra].splice(idx, 1); renderMigo(cacheCompras, cacheDetalles); }
     }
 
     async function confirmarMigo(idCompra, tipo, subtotalFactura, btnEl) {
       let itemsRecibidos = null;
       if (tipo === 'LOTE') {
         itemsRecibidos = migoDesgloseMap[idCompra] || [];
-        if (!itemsRecibidos.length) {
-          return showToast('Agrega al menos un SKU real en el desglose del lote antes de confirmar.', '⚠️');
-        }
-        const sumDesglose = itemsRecibidos.reduce((a, x) => a + (x.cantidad * x.costo_unitario), 0);
-        const diff = Math.abs(subtotalFactura - sumDesglose);
-        if (diff > 0.05) {
-          return showToast(`El desglose (${fmt(sumDesglose)}) debe cuadrar con el gravado de la factura (${fmt(subtotalFactura)}). Diferencia: ${fmt(diff)}`, '⚠️');
+        if (!itemsRecibidos.length) return showToast('Agrega al menos un SKU real en el desglose del lote.', '⚠️');
+        const sumDesglose = itemsRecibidos.reduce((a, x) => a + (x.subtotal_asignado !== undefined ? Number(x.subtotal_asignado) : Number(x.cantidad) * Number(x.costo_unitario || 0)), 0);
+        if (Math.abs(subtotalFactura - sumDesglose) > 0.05) {
+          return showToast('Presiona primero "⚖️ Asignar Costo Automáticamente" para cuadrar con el borrador (' + fmt(subtotalFactura) + ').', '⚠️');
         }
       }
-
-      if (!confirm(`¿Confirmar la recepción ${tipo} de ${idCompra}?\n\nSe revertirá el SKU temporal del lote (si aplica), se crearán los SKUs nuevos en el Maestro, se ingresarán al Kardex y se contabilizará CxP.`)) return;
-
+      if (!confirm(`¿Confirmar la recepción ${tipo} de ${idCompra}?`)) return;
       const ok = await postGAS({
         action: 'confirmar_recepcion_compra',
         data: { id_compra: idCompra, tipo_compra: tipo, items_recibidos: itemsRecibidos }
-      }, btnEl, '✅ Confirmar Recepción, Costeo y CxP', (r) => `MIGO completado. Partida: ${r.numPartida}`);
-      if (ok && migoDesgloseMap[idCompra]) {
-        delete migoDesgloseMap[idCompra];
-        delete migoForzarLoteMap[idCompra];
+      }, btnEl, '✅ 3. Confirmar Recepción, Costeo y CxP', (r) => `MIGO completado. Partida: ${r.numPartida}`);
+      if (ok) { delete migoDesgloseMap[idCompra]; delete migoForzarLoteMap[idCompra]; }
+    }
+
+    // -------------------------------------------------------------------------
+    // AUXILIARES CXC / CXP CON WARNING DE VENCIMIENTO (HOY vs FECHA VENCIMIENTO)
+    // -------------------------------------------------------------------------
+    function calcularBadgeVencimiento(r) {
+      if (!r.fecha_vencimiento) return '';
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      const venc = new Date(r.fecha_vencimiento);
+      venc.setHours(0, 0, 0, 0);
+      const diffDias = Math.round((venc - hoy) / (1000 * 60 * 60 * 24));
+      const fVencStr = venc.toLocaleDateString('es-SV');
+
+      if (diffDias < 0) {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">⚠ VENCIDA (hace ${Math.abs(diffDias)}d · ${fVencStr})</span>`;
+      } else if (diffDias <= 5) {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">⏳ POR VENCER (en ${diffDias}d · ${fVencStr})</span>`;
+      } else {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700">✓ Al día (${diffDias}d · ${fVencStr})</span>`;
       }
+    }
+
+    function renderAuxiliares(cxc, cxp) {
+      const sCxC = cxc.reduce((a, r) => a + (Number(r.debe || 0) - Number(r.haber || 0)), 0);
+      const sCxP = cxp.reduce((a, r) => a + (Number(r.haber || 0) - Number(r.debe || 0)), 0);
+      document.getElementById('totalCxCBox').textContent = fmt(sCxC);
+      document.getElementById('totalCxPBox').textContent = fmt(sCxP);
+
+      const fmtRow = (arr) => arr.length ? [...arr].reverse().map(r => `
+        <div class="px-4 py-2.5 flex justify-between items-center gap-2">
+          <div>
+            <div class="font-medium text-slate-800">${r.referencia}</div>
+            <div class="text-slate-400 text-[10px] mb-1">${r.numero_partida}</div>
+            ${calcularBadgeVencimiento(r)}
+          </div>
+          <div class="font-mono whitespace-nowrap">${Number(r.debe) > 0 ? '<span class="text-emerald-700">+'+fmt(r.debe)+'</span>' : '<span class="text-red-600">-'+fmt(r.haber)+'</span>'}</div>
+        </div>`).join('') : '<div class="px-4 py-4 text-slate-400">Sin movimientos.</div>';
+
+      document.getElementById('listaCxC').innerHTML = fmtRow(cxc);
+      document.getElementById('listaCxP').innerHTML = fmtRow(cxp);
     }
 
     // -------------------------------------------------------------------------
@@ -755,16 +818,17 @@
 
     async function enviarVenta(e) {
       e.preventDefault();
+      const cond = document.getElementById('vCondicion').value;
       const ok = await postGAS({
         action: 'confirmar_venta',
         data: {
           cliente: document.getElementById('vCliente').value.trim(), sku: document.getElementById('vSku').value.trim(),
           cantidad: Number(document.getElementById('vCantidad').value), total_gravado: Number(document.getElementById('vGravado').value),
-          condicion: document.getElementById('vCondicion').value, modo_emision: document.getElementById('vModo').value,
-          referencia: document.getElementById('vReferencia').value.trim()
+          condicion: cond, dias_credito: cond === 'CREDITO' ? Number(document.getElementById('vDiasCredito').value || 30) : 0,
+          modo_emision: document.getElementById('vModo').value, referencia: document.getElementById('vReferencia').value.trim()
         }
       }, document.getElementById('btnGuardarVenta'), '✓ Confirmar Venta', (r) => `Partida: ${r.numPartida}`);
-      if (ok) e.target.reset();
+      if (ok) { e.target.reset(); toggleDiasCreditoVenta(); }
     }
 
     async function enviarAbono(e) {
@@ -780,7 +844,6 @@
       document.getElementById('listaClientes').innerHTML = lista.filter(t => t.tipo === 'CLIENTE').map(t => `<option value="${t.nombre}">`).join('');
       document.getElementById('listaProveedores').innerHTML = lista.filter(t => t.tipo === 'PROVEEDOR').map(t => `<option value="${t.nombre}">`).join('');
     }
-
     function renderProductos(lista) {
       document.getElementById('listaSkus').innerHTML = lista.map(p => `<option value="${p.sku}">${p.nombre}</option>`).join('');
       document.getElementById('tablaProductos').innerHTML = lista.map(p => {
@@ -788,21 +851,9 @@
         return `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-mono text-xs">${p.sku}</td><td class="px-4 py-2.5 font-medium text-xs sm:text-sm">${p.nombre}</td><td class="px-4 py-2.5 text-xs text-slate-500">${jer}</td><td class="px-4 py-2.5 text-right font-semibold">${p.tipo_item === 'BIEN' ? Number(p.stock_actual || 0).toFixed(2) : '—'}</td><td class="px-4 py-2.5 text-right">${p.tipo_item === 'BIEN' ? fmt(p.costo_promedio) : '—'}</td><td class="px-4 py-2.5 text-right">${fmt(p.precio_venta)}</td></tr>`;
       }).join('') || '<tr><td colspan="6" class="px-4 py-5 text-center text-slate-400">Sin productos.</td></tr>';
     }
-
     function renderVentas(lista) {
       document.getElementById('tablaVentas').innerHTML = [...lista].reverse().map(v => `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 text-xs font-mono">${v.id}</td><td class="px-4 py-2.5 font-medium text-xs sm:text-sm">${v.cliente}</td><td class="px-4 py-2.5 text-xs">${v.sku} (x${v.cantidad})</td><td class="px-4 py-2.5 text-right font-semibold">${fmt(v.total_pagar)}</td><td class="px-4 py-2.5 text-center text-xs font-semibold">${v.estado}</td></tr>`).join('') || '<tr><td colspan="5" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
     }
-
-    function renderAuxiliares(cxc, cxp) {
-      const sCxC = cxc.reduce((a, r) => a + (Number(r.debe || 0) - Number(r.haber || 0)), 0);
-      const sCxP = cxp.reduce((a, r) => a + (Number(r.haber || 0) - Number(r.debe || 0)), 0);
-      document.getElementById('totalCxCBox').textContent = fmt(sCxC);
-      document.getElementById('totalCxPBox').textContent = fmt(sCxP);
-      const fmtRow = (arr) => arr.length ? [...arr].reverse().map(r => `<div class="px-4 py-2 flex justify-between"><div><div class="font-medium">${r.referencia}</div><div class="text-slate-400">${r.numero_partida}</div></div><div class="font-mono">${Number(r.debe) > 0 ? '<span class="text-emerald-700">+'+fmt(r.debe)+'</span>' : '<span class="text-red-600">-'+fmt(r.haber)+'</span>'}</div></div>`).join('') : '<div class="px-4 py-4 text-slate-400">Sin movimientos.</div>';
-      document.getElementById('listaCxC').innerHTML = fmtRow(cxc);
-      document.getElementById('listaCxP').innerHTML = fmtRow(cxp);
-    }
-
     function renderBalance(lista) {
       let tD = 0, tH = 0;
       document.getElementById('tablaBalance').innerHTML = lista.map(r => {
@@ -813,7 +864,6 @@
       document.getElementById('footHaber').textContent = fmt(tH);
       document.getElementById('footDiff').textContent = fmt(tD - tH);
     }
-
     function updateKPIs(prods, facturas, cxc, cxp) {
       const inv = prods.filter(p => p.tipo_item === 'BIEN').reduce((a, p) => a + (Number(p.stock_actual || 0) * Number(p.costo_promedio || 0)), 0);
       const sCxC = cxc.reduce((a, r) => a + (Number(r.debe || 0) - Number(r.haber || 0)), 0);
