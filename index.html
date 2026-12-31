@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v8.0 (Correlativo Real, Fecha/Hora y Vendedores/Comisiones)</title>
+  <title>ERP Modular Ágil SV — v9.0 (Detalle de Ventas por Columna)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -19,7 +19,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">Correlativo Auto · Fecha/Hora · Vendedores y Comisiones</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">Correlativo Auto · Vendedores · Ventas Detalladas</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -319,12 +319,23 @@
         <table class="min-w-full divide-y divide-slate-200 text-sm">
           <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
             <tr>
-              <th class="px-4 py-3 text-left">Doc / Fecha y Hora</th>
-              <th class="px-4 py-3 text-left">Cliente / Segmento</th>
-              <th class="px-4 py-3 text-left">SKU / Descripción</th>
-              <th class="px-4 py-3 text-left">Vendedor / Comisión</th>
-              <th class="px-4 py-3 text-right">Total</th>
-              <th class="px-4 py-3 text-center">Estado</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Fecha creación</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Hora</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Doc</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Vendedor</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Cliente</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Segmento</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Código / SKU</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Descripción SKU</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Cant.</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Comisión</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Venta Bruta</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Descuento</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">IVA (13%)</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Venta Neta</th>
+              <th class="px-3 py-3 text-center whitespace-nowrap">Condición</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Días Crédito</th>
+              <th class="px-3 py-3 text-center whitespace-nowrap">Estado</th>
             </tr>
           </thead>
           <tbody id="tablaVentas" class="divide-y divide-slate-100"></tbody>
@@ -1116,25 +1127,70 @@
       if (ok) e.target.reset();
     }
 
+    function formatearSoloFecha(val) {
+      if (!val) return '—';
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return String(val);
+      return d.toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    function formatearSoloHora(val) {
+      if (!val) return '—';
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return '—';
+      return d.toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
     function renderVentas(lista) {
       document.getElementById('tablaVentas').innerHTML = [...lista].reverse().map(v => {
         const prod = cacheProductos.find(p => String(p.sku).trim() === String(v.sku).trim());
-        const desc = prod ? prod.nombre : '';
-        const seg = v.segmento_precio ? `<span class="ml-1 px-1.5 py-0.5 text-[9px] font-bold rounded bg-indigo-100 text-indigo-700">${v.segmento_precio}</span>` : '';
+        const descSku = prod ? prod.nombre : '—';
+        const segNombre = v.segmento_precio || 'PUBLICO';
+        const segBadge = `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-50 text-indigo-700 border border-indigo-100">${segNombre}</span>`;
         const docMostrar = v.numero_doc || v.id;
-        const fh = formatearFechaHora(v.fecha);
-        const vndTxt = v.vendedor_nombre
-          ? `<div class="font-medium text-slate-700">${v.vendedor_nombre}</div><div class="text-[10px] text-emerald-700">Com: ${fmt(v.comision_monto)}</div>`
-          : '<span class="text-slate-400">—</span>';
-        return `<tr class="hover:bg-slate-50">
-          <td class="px-4 py-2.5 text-xs"><div class="font-mono font-semibold text-indigo-900">${docMostrar}</div><div class="text-[10px] text-slate-400">${fh}</div></td>
-          <td class="px-4 py-2.5 font-medium text-xs sm:text-sm">${v.cliente}${seg}</td>
-          <td class="px-4 py-2.5 text-xs"><strong class="font-mono">${v.sku}</strong> (x${v.cantidad})<div class="text-[10px] text-slate-500">${desc}</div></td>
-          <td class="px-4 py-2.5 text-xs">${vndTxt}</td>
-          <td class="px-4 py-2.5 text-right font-semibold">${fmt(v.total_pagar)}</td>
-          <td class="px-4 py-2.5 text-center text-xs font-semibold">${v.estado}</td>
+        const fechaStr = formatearSoloFecha(v.fecha);
+        const horaStr = formatearSoloHora(v.fecha);
+        const vndNombre = v.vendedor_nombre || '—';
+        const comision = Number(v.comision_monto || 0);
+
+        // Venta Bruta, Descuento, IVA y Venta Neta
+        const gravado = Number(v.total_gravado || 0);
+        const iva = Number(v.total_iva || 0);
+        const ventaNeta = Number(v.total_pagar || 0);
+        const descPct = DESC_SEGMENTO[String(segNombre).toUpperCase()] || 0;
+        let ventaBruta = v.venta_bruta !== undefined && v.venta_bruta !== '' ? Number(v.venta_bruta) : 0;
+        let descuento = v.descuento_monto !== undefined && v.descuento_monto !== '' ? Number(v.descuento_monto) : 0;
+        if (ventaBruta === 0 && gravado > 0) {
+          ventaBruta = descPct > 0 ? Number((gravado / (1 - descPct / 100)).toFixed(2)) : gravado;
+          descuento = Number((ventaBruta - gravado).toFixed(2));
+        }
+
+        const condicion = v.condicion || 'CONTADO';
+        const diasCred = condicion === 'CREDITO' ? Number(v.dias_credito || 30) : 0;
+        const estadoBadge = String(v.estado).toUpperCase() === 'PENDIENTE'
+          ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">PENDIENTE</span>'
+          : '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">PAGADO</span>';
+
+        return `<tr class="hover:bg-slate-50 text-xs">
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fechaStr}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-500 font-mono">${horaStr}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-indigo-900">${docMostrar}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-700">${vndNombre}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap font-medium text-slate-900">${v.cliente}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">${segBadge}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-slate-800">${v.sku}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${descSku}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-semibold">${Number(v.cantidad || 0)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-emerald-700">${fmt(comision)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono">${fmt(ventaBruta)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-amber-700">${descuento > 0 ? '-' + fmt(descuento) : fmt(0)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-slate-600">${fmt(iva)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono font-bold text-slate-900">${fmt(ventaNeta)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-center">${condicion}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right">${diasCred}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-center">${estadoBadge}</td>
         </tr>`;
-      }).join('') || '<tr><td colspan="6" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
+      }).join('') || '<tr><td colspan="17" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
     }
     function renderBalance(lista) {
       let tD = 0, tH = 0;
