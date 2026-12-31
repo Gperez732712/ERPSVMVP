@@ -232,33 +232,93 @@
       </div>
     </section>
 
-    <!-- 5. VENTAS (CON DÍAS DE CRÉDITO) -->
+    <!-- 5. VENTAS (v7.0: CORRELATIVO AUTO + DESCRIPCIÓN SKU + DÍAS CRÉDITO + SEGMENTACIÓN/LISTAS DE PRECIO) -->
     <section id="view-ventas" class="tab-view hidden space-y-6">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
-        <h2 class="text-lg font-bold text-slate-900 mb-3">Registrar y Contabilizar Venta</h2>
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Registrar y Contabilizar Venta</h2>
+            <p class="text-xs text-slate-500">Correlativo automático, descripción de SKU y lista de precios según segmento de cliente.</p>
+          </div>
+          <span id="badgeListaPrecio" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+            Lista: PÚBLICO (0% desc.)
+          </span>
+        </div>
+
         <form onsubmit="enviarVenta(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-          <div class="lg:col-span-3"><label class="block text-xs font-medium text-slate-700 mb-1">Cliente</label><input id="vCliente" list="listaClientes" type="text" required placeholder="Soluciones Digitales S.A." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /><datalist id="listaClientes"></datalist></div>
-          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">SKU</label><input id="vSku" list="listaSkus" type="text" required placeholder="LAP-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /><datalist id="listaSkus"></datalist></div>
-          <div class="lg:col-span-1"><label class="block text-xs font-medium text-slate-700 mb-1">Cant.</label><input id="vCantidad" type="number" step="0.01" min="0.01" value="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Gravado ($)</label><input id="vGravado" type="number" step="0.01" min="0.01" required placeholder="850.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Condición</label>
+          <div class="lg:col-span-3">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Cliente *</label>
+            <input id="vCliente" list="listaClientes" oninput="alCambiarClienteVenta()" type="text" required placeholder="Soluciones Digitales S.A." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            <datalist id="listaClientes"></datalist>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Segmento / Lista</label>
+            <select id="vSegmento" onchange="recalcularPrecioVenta()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="PUBLICO" data-desc="0">Público (0%)</option>
+              <option value="MAYORISTA" data-desc="10">Mayorista (-10%)</option>
+              <option value="DISTRIBUIDOR" data-desc="15">Distribuidor (-15%)</option>
+              <option value="ESPECIAL" data-desc="20">Especial (-20%)</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">SKU *</label>
+            <input id="vSku" list="listaSkus" oninput="alCambiarSkuVenta()" type="text" required placeholder="LAP-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            <datalist id="listaSkus"></datalist>
+          </div>
+          <div class="lg:col-span-1">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Cant.</label>
+            <input id="vCantidad" oninput="recalcularPrecioVenta()" type="number" step="0.01" min="0.01" value="1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Gravado ($)</label>
+            <input id="vGravado" type="number" step="0.01" min="0.01" required placeholder="850.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Condición</label>
             <select id="vCondicion" onchange="toggleDiasCreditoVenta()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
               <option value="CONTADO">CONTADO</option>
               <option value="CREDITO">CRÉDITO</option>
             </select>
           </div>
+
+          <!-- Descripción en vivo del SKU seleccionado -->
+          <div id="vSkuInfo" class="hidden lg:col-span-12 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-700 flex flex-wrap justify-between items-center gap-2">
+            <span><strong id="vSkuNombre">—</strong> · Stock disponible: <strong id="vSkuStock">0</strong></span>
+            <span class="font-mono text-slate-500">Precio base: <strong id="vSkuPrecioBase">$0.00</strong></span>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label class="block text-xs font-medium text-slate-700 mb-1">N° Doc (Correlativo Auto)</label>
+            <input id="vReferencia" type="text" required placeholder="FAC-2026-0001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono bg-slate-50" />
+          </div>
           <div id="wrapDiasVenta" class="lg:col-span-2 hidden">
             <label class="block text-xs font-medium text-slate-700 mb-1">Días Crédito</label>
             <input id="vDiasCredito" type="number" min="0" value="30" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
           </div>
-          <div class="lg:col-span-3"><label class="block text-xs font-medium text-slate-700 mb-1">N° Doc</label><input id="vReferencia" type="text" required placeholder="FAC-2026-0001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Modo</label><select id="vModo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="INTERNO">INTERNO</option><option value="DTE_MH">API DTE MH</option></select></div>
-          <div class="lg:col-span-7 flex justify-end"><button id="btnGuardarVenta" type="submit" class="w-full sm:w-auto px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg">✓ Confirmar Venta</button></div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Modo</label>
+            <select id="vModo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="INTERNO">INTERNO</option>
+              <option value="DTE_MH">API DTE MH</option>
+            </select>
+          </div>
+          <div class="lg:col-span-5 flex justify-end">
+            <button id="btnGuardarVenta" type="submit" class="w-full sm:w-auto px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">✓ Confirmar Venta</button>
+          </div>
         </form>
       </div>
+
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 text-sm">
-          <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold"><tr><th class="px-4 py-3 text-left">ID</th><th class="px-4 py-3 text-left">Cliente</th><th class="px-4 py-3 text-left">SKU</th><th class="px-4 py-3 text-right">Total</th><th class="px-4 py-3 text-center">Estado</th></tr></thead>
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">ID / Doc</th>
+              <th class="px-4 py-3 text-left">Cliente / Segmento</th>
+              <th class="px-4 py-3 text-left">SKU / Descripción</th>
+              <th class="px-4 py-3 text-right">Total</th>
+              <th class="px-4 py-3 text-center">Estado</th>
+            </tr>
+          </thead>
           <tbody id="tablaVentas" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
@@ -318,9 +378,13 @@
     const fmt = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     let cacheProductos = [];
+    let cacheTerceros = [];
+    let cacheFacturas = [];
     let cacheJerarquia = null;
     let cacheCompras = [];
     let cacheDetalles = [];
+
+    const DESC_SEGMENTO = { PUBLICO: 0, MAYORISTA: 10, DISTRIBUIDOR: 15, ESPECIAL: 20 };
     let carritoCompra = [];
     let tipoCompraActual = 'LOTE';
     let migoDesgloseMap = {};
@@ -432,12 +496,15 @@
         const res = await fetch(gasUrl, { method: 'GET', redirect: 'follow' });
         const d = await res.json();
         cacheProductos = d.productos || [];
+        cacheTerceros = d.terceros || [];
+        cacheFacturas = d.facturas || [];
         cacheCompras = d.compras || [];
         cacheDetalles = d.compras_detalle || [];
         if (d.jerarquia) poblarSelectsJerarquia(d.jerarquia);
         renderProductos(cacheProductos);
-        renderTerceros(d.terceros || []);
-        renderVentas(d.facturas || []);
+        renderTerceros(cacheTerceros);
+        renderVentas(cacheFacturas);
+        actualizarCorrelativoVenta(cacheFacturas);
         renderMigo(cacheCompras, cacheDetalles);
         renderBalance(d.balance || []);
         renderAuxiliares(d.cxc || [], d.cxp || []);
@@ -834,19 +901,79 @@
       await postGAS({ action: 'cargar_inv_inicial_plantilla', data: {} }, document.getElementById('btnCargaMasiva'), '📥 Carga Masiva Plantilla', (r) => `Cargados ${r.procesados} ítems.`);
     }
 
+    function actualizarCorrelativoVenta(facturas) {
+      const input = document.getElementById('vReferencia');
+      if (!input) return;
+      const anio = new Date().getFullYear();
+      const n = (Array.isArray(facturas) ? facturas.length : 0) + 1;
+      input.value = `FAC-${anio}-${String(n).padStart(4, '0')}`;
+    }
+
+    function alCambiarClienteVenta() {
+      const nombre = document.getElementById('vCliente').value.trim().toLowerCase();
+      const cli = cacheTerceros.find(t => String(t.nombre || '').trim().toLowerCase() === nombre);
+      if (cli && cli.clasificacion) {
+        const cls = String(cli.clasificacion).toUpperCase();
+        if (cls.includes('GRANDE')) document.getElementById('vSegmento').value = 'DISTRIBUIDOR';
+        else if (cls.includes('MEDIANO')) document.getElementById('vSegmento').value = 'MAYORISTA';
+        else if (cls.includes('ESPECIAL')) document.getElementById('vSegmento').value = 'ESPECIAL';
+        else document.getElementById('vSegmento').value = 'PUBLICO';
+        recalcularPrecioVenta();
+      }
+    }
+
+    function alCambiarSkuVenta() {
+      const sku = document.getElementById('vSku').value.trim();
+      const prod = cacheProductos.find(p => String(p.sku).trim() === sku);
+      const infoBox = document.getElementById('vSkuInfo');
+      if (prod) {
+        document.getElementById('vSkuNombre').textContent = prod.nombre || sku;
+        document.getElementById('vSkuStock').textContent = prod.tipo_item === 'BIEN' ? Number(prod.stock_actual || 0).toFixed(2) : 'SERVICIO';
+        document.getElementById('vSkuPrecioBase').textContent = fmt(prod.precio_venta || 0);
+        infoBox.classList.remove('hidden');
+        recalcularPrecioVenta();
+      } else {
+        infoBox.classList.add('hidden');
+      }
+    }
+
+    function recalcularPrecioVenta() {
+      const seg = document.getElementById('vSegmento').value;
+      const desc = DESC_SEGMENTO[seg] || 0;
+      document.getElementById('badgeListaPrecio').textContent = `Lista: ${seg} (${desc > 0 ? '-' + desc + '%' : '0% desc.'})`;
+      const sku = document.getElementById('vSku').value.trim();
+      const prod = cacheProductos.find(p => String(p.sku).trim() === sku);
+      const qty = Number(document.getElementById('vCantidad').value || 1);
+      if (prod && Number(prod.precio_venta || 0) > 0 && qty > 0) {
+        const grav = Number(prod.precio_venta) * qty * (1 - desc / 100);
+        document.getElementById('vGravado').value = grav.toFixed(2);
+      }
+    }
+
     async function enviarVenta(e) {
       e.preventDefault();
       const cond = document.getElementById('vCondicion').value;
+      const seg = document.getElementById('vSegmento').value;
       const ok = await postGAS({
         action: 'confirmar_venta',
         data: {
-          cliente: document.getElementById('vCliente').value.trim(), sku: document.getElementById('vSku').value.trim(),
-          cantidad: Number(document.getElementById('vCantidad').value), total_gravado: Number(document.getElementById('vGravado').value),
-          condicion: cond, dias_credito: cond === 'CREDITO' ? Number(document.getElementById('vDiasCredito').value || 30) : 0,
-          modo_emision: document.getElementById('vModo').value, referencia: document.getElementById('vReferencia').value.trim()
+          cliente: document.getElementById('vCliente').value.trim(),
+          segmento_precio: seg,
+          sku: document.getElementById('vSku').value.trim(),
+          cantidad: Number(document.getElementById('vCantidad').value),
+          total_gravado: Number(document.getElementById('vGravado').value),
+          condicion: cond,
+          dias_credito: cond === 'CREDITO' ? Number(document.getElementById('vDiasCredito').value || 30) : 0,
+          modo_emision: document.getElementById('vModo').value,
+          referencia: document.getElementById('vReferencia').value.trim()
         }
       }, document.getElementById('btnGuardarVenta'), '✓ Confirmar Venta', (r) => `Partida: ${r.numPartida}`);
-      if (ok) { e.target.reset(); toggleDiasCreditoVenta(); }
+      if (ok) {
+        e.target.reset();
+        document.getElementById('vSkuInfo').classList.add('hidden');
+        toggleDiasCreditoVenta();
+        recalcularPrecioVenta();
+      }
     }
 
     async function enviarAbono(e) {
@@ -870,7 +997,18 @@
       }).join('') || '<tr><td colspan="6" class="px-4 py-5 text-center text-slate-400">Sin productos.</td></tr>';
     }
     function renderVentas(lista) {
-      document.getElementById('tablaVentas').innerHTML = [...lista].reverse().map(v => `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 text-xs font-mono">${v.id}</td><td class="px-4 py-2.5 font-medium text-xs sm:text-sm">${v.cliente}</td><td class="px-4 py-2.5 text-xs">${v.sku} (x${v.cantidad})</td><td class="px-4 py-2.5 text-right font-semibold">${fmt(v.total_pagar)}</td><td class="px-4 py-2.5 text-center text-xs font-semibold">${v.estado}</td></tr>`).join('') || '<tr><td colspan="5" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
+      document.getElementById('tablaVentas').innerHTML = [...lista].reverse().map(v => {
+        const prod = cacheProductos.find(p => String(p.sku).trim() === String(v.sku).trim());
+        const desc = prod ? prod.nombre : '';
+        const seg = v.segmento_precio ? `<span class="ml-1 px-1.5 py-0.5 text-[9px] font-bold rounded bg-indigo-100 text-indigo-700">${v.segmento_precio}</span>` : '';
+        return `<tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 text-xs font-mono">${v.id}</td>
+          <td class="px-4 py-2.5 font-medium text-xs sm:text-sm">${v.cliente}${seg}</td>
+          <td class="px-4 py-2.5 text-xs"><strong class="font-mono">${v.sku}</strong> (x${v.cantidad})<div class="text-[10px] text-slate-500">${desc}</div></td>
+          <td class="px-4 py-2.5 text-right font-semibold">${fmt(v.total_pagar)}</td>
+          <td class="px-4 py-2.5 text-center text-xs font-semibold">${v.estado}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
     }
     function renderBalance(lista) {
       let tD = 0, tH = 0;
