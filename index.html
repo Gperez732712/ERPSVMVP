@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v10.0 (Correlativo, Impresión y PDF M&M COMPUTER)</title>
+  <title>ERP Modular Ágil SV — v11.0 (Gestión Vendedores, DUI SV y Comprobante de Compra Carta)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -19,7 +19,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">Correlativo Auto · Impresión PDF M&M COMPUTER</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">Gestión Vendedores · DUI SV · Comprobante de Compra</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -253,6 +253,10 @@
             <datalist id="listaClientes"></datalist>
           </div>
           <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">DUI (El Salvador)</label>
+            <input id="vDui" type="text" maxlength="10" oninput="formatearDuiInput(this)" placeholder="00000000-0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono" />
+          </div>
+          <div class="lg:col-span-2">
             <label class="block text-xs font-medium text-slate-700 mb-1">Segmento / Lista</label>
             <select id="vSegmento" onchange="recalcularPrecioVenta()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
               <option value="PUBLICO" data-desc="0">Público (0%)</option>
@@ -324,6 +328,7 @@
               <th class="px-3 py-3 text-left whitespace-nowrap">Correlativo Factura</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Vendedor</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Cliente</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">DUI</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Segmento</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Código / SKU</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Descripción SKU</th>
@@ -335,7 +340,7 @@
               <th class="px-3 py-3 text-center whitespace-nowrap">Condición</th>
               <th class="px-3 py-3 text-right whitespace-nowrap">Días Crédito</th>
               <th class="px-3 py-3 text-center whitespace-nowrap">Estado</th>
-              <th class="px-3 py-3 text-center whitespace-nowrap">Recibo / PDF</th>
+              <th class="px-3 py-3 text-center whitespace-nowrap">Comprobante / PDF</th>
             </tr>
           </thead>
           <tbody id="tablaVentas" class="divide-y divide-slate-100"></tbody>
@@ -383,6 +388,8 @@
               <th class="px-4 py-3 text-right">% Comisión</th>
               <th class="px-4 py-3 text-right">Ventas Gravadas</th>
               <th class="px-4 py-3 text-right">Comisión Acumulada</th>
+              <th class="px-4 py-3 text-center">Estado</th>
+              <th class="px-4 py-3 text-center">Acciones</th>
             </tr>
           </thead>
           <tbody id="tablaVendedores" class="divide-y divide-slate-100"></tbody>
@@ -470,6 +477,26 @@
       poblarSelectsJerarquia([]);
       cargarDatosSheets();
     });
+
+
+    function formatearDuiInput(input) {
+      let digits = input.value.replace(/\D/g, '').slice(0, 9);
+      input.value = digits.length > 8 ? digits.slice(0, 8) + '-' + digits.slice(8) : digits;
+    }
+
+    function validarDuiElSalvador(dui) {
+      const clean = String(dui || '').trim();
+      if (!clean) return true; // Opcional si no se ingresa
+      if (!/^\d{8}-\d$/.test(clean)) return false;
+      const digits = clean.replace('-', '');
+      let sum = 0;
+      for (let i = 0; i < 8; i++) {
+        sum += parseInt(digits[i], 10) * (9 - i);
+      }
+      const mod = sum % 10;
+      const check = mod === 0 ? 0 : 10 - mod;
+      return check === parseInt(digits[8], 10);
+    }
 
     function toggleDiasCreditoCompra() {
       const esCred = document.getElementById('cCondicion').value === 'CREDITO';
@@ -996,6 +1023,9 @@
     function alCambiarClienteVenta() {
       const nombre = document.getElementById('vCliente').value.trim().toLowerCase();
       const cli = cacheTerceros.find(t => String(t.nombre || '').trim().toLowerCase() === nombre);
+      if (cli && (cli.dui || cli.nit)) {
+        document.getElementById('vDui').value = cli.dui || cli.nit || '';
+      }
       if (cli && cli.clasificacion) {
         const cls = String(cli.clasificacion).toUpperCase();
         if (cls.includes('GRANDE')) document.getElementById('vSegmento').value = 'DISTRIBUIDOR';
@@ -1036,12 +1066,19 @@
 
     async function enviarVenta(e) {
       e.preventDefault();
+      const duiVal = document.getElementById('vDui').value.trim();
+      if (duiVal && !validarDuiElSalvador(duiVal)) {
+        showToast('DUI inválido. Formato de El Salvador: 00000000-0 (dígito verificador válido).', '⚠️');
+        document.getElementById('vDui').focus();
+        return;
+      }
       const cond = document.getElementById('vCondicion').value;
       const seg = document.getElementById('vSegmento').value;
       const ok = await postGAS({
         action: 'confirmar_venta',
         data: {
           cliente: document.getElementById('vCliente').value.trim(),
+          dui: duiVal,
           segmento_precio: seg,
           sku: document.getElementById('vSku').value.trim(),
           cantidad: Number(document.getElementById('vCantidad').value),
@@ -1092,26 +1129,70 @@
       });
     }
 
+    async function actualizarVendedor(codigo, nuevoPct, nuevoEstado) {
+      await postGAS({
+        action: 'actualizar_vendedor',
+        data: {
+          codigo: codigo,
+          porcentaje_comision: nuevoPct,
+          estado: nuevoEstado
+        }
+      }, null, null, (r) => `Vendedor ${r.codigo} actualizado (${r.estado} · ${r.porcentaje_comision}%).`);
+    }
+
+    function editarComisionVendedor(codigo, pctActual, estadoActual) {
+      const val = prompt(`Nuevo porcentaje de comisión (%) para ${codigo}:`, String(pctActual));
+      if (val === null) return;
+      const num = parseFloat(val);
+      if (isNaN(num) || num < 0 || num > 100) {
+        showToast('Ingresa un porcentaje válido entre 0 y 100.', '⚠️');
+        return;
+      }
+      actualizarVendedor(codigo, num, estadoActual);
+    }
+
+    function toggleEstadoVendedor(codigo, pctActual, estadoActual) {
+      const esActivo = String(estadoActual || 'ACTIVO').toUpperCase() !== 'BLOQUEADO';
+      const nuevoEstado = esActivo ? 'BLOQUEADO' : 'ACTIVO';
+      const msg = esActivo
+        ? `¿Bloquear al vendedor ${codigo}? Ya no aparecerá en el selector de Ventas.`
+        : `¿Reactivar al vendedor ${codigo} para que vuelva a aparecer en Ventas?`;
+      if (!confirm(msg)) return;
+      actualizarVendedor(codigo, Number(pctActual || 0), nuevoEstado);
+    }
+
     function renderVendedores(vendedores, facturas) {
       const sel = document.getElementById('vVendedor');
       if (sel) {
+        const activos = vendedores.filter(v => String(v.estado || 'ACTIVO').toUpperCase() !== 'BLOQUEADO');
         sel.innerHTML = '<option value="">— Sin asignar —</option>' +
-          vendedores.map(v => `<option value="${v.codigo}">${v.nombre} (${Number(v.porcentaje_comision || 0)}%)</option>`).join('');
+          activos.map(v => `<option value="${v.codigo}">${v.nombre} (${Number(v.porcentaje_comision || 0)}%)</option>`).join('');
       }
       const tbody = document.getElementById('tablaVendedores');
       if (!tbody) return;
       tbody.innerHTML = vendedores.length ? vendedores.map(v => {
+        const estado = String(v.estado || 'ACTIVO').toUpperCase();
+        const esBloqueado = estado === 'BLOQUEADO';
         const ventasVnd = (facturas || []).filter(f => String(f.vendedor_codigo || '').trim() === String(v.codigo).trim());
         const totalGrav = ventasVnd.reduce((a, f) => a + Number(f.total_gravado || 0), 0);
         const totalCom = ventasVnd.reduce((a, f) => a + Number(f.comision_monto || 0), 0);
-        return `<tr class="hover:bg-slate-50">
+        const pct = Number(v.porcentaje_comision || 0);
+        const badgeEstado = esBloqueado
+          ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-100 text-red-700">BLOQUEADO</span>'
+          : '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">ACTIVO</span>';
+        return `<tr class="hover:bg-slate-50 ${esBloqueado ? 'opacity-60' : ''}">
           <td class="px-4 py-2.5 font-mono text-xs">${v.codigo}</td>
           <td class="px-4 py-2.5 font-medium">${v.nombre}</td>
-          <td class="px-4 py-2.5 text-right">${Number(v.porcentaje_comision || 0).toFixed(2)}%</td>
+          <td class="px-4 py-2.5 text-right">${pct.toFixed(2)}%</td>
           <td class="px-4 py-2.5 text-right font-mono">${fmt(totalGrav)}</td>
           <td class="px-4 py-2.5 text-right font-semibold text-emerald-700">${fmt(totalCom)}</td>
+          <td class="px-4 py-2.5 text-center">${badgeEstado}</td>
+          <td class="px-4 py-2.5 text-center whitespace-nowrap space-x-1">
+            <button type="button" onclick="editarComisionVendedor('${v.codigo}', ${pct}, '${estado}')" class="px-2 py-1 text-[11px] font-semibold rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200">✏️ %</button>
+            <button type="button" onclick="toggleEstadoVendedor('${v.codigo}', ${pct}, '${estado}')" class="px-2 py-1 text-[11px] font-semibold rounded ${esBloqueado ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'}">${esBloqueado ? '✓ Activar' : '🚫 Bloquear'}</button>
+          </td>
         </tr>`;
-      }).join('') : '<tr><td colspan="5" class="px-4 py-5 text-center text-slate-400">Sin vendedores registrados.</td></tr>';
+      }).join('') : '<tr><td colspan="7" class="px-4 py-5 text-center text-slate-400">Sin vendedores registrados.</td></tr>';
     }
 
     async function enviarVendedor(e) {
@@ -1154,16 +1235,16 @@
       const prod = cacheProductos.find(p => String(p.sku).trim() === String(v.sku).trim());
       const descSku = prod ? prod.nombre : v.sku;
       const cli = cacheTerceros.find(t => String(t.nombre || '').trim().toLowerCase() === String(v.cliente || '').trim().toLowerCase());
-      const duiCli = cli ? (cli.dui || cli.nit || '') : '';
+      const duiCli = v.dui || (cli ? (cli.dui || cli.nit || '') : '');
       const docMostrar = obtenerCorrelativoMostrar(v, idxOriginal);
       const fechaStr = formatearSoloFecha(v.fecha);
-      const vndNombre = v.vendedor_nombre || '';
+      const vndNombre = v.vendedor_nombre || v.vendedor_codigo || '';
       const qty = Number(v.cantidad || 1);
       const totalNeta = Number(v.total_pagar || 0);
       const precioUnit = qty > 0 ? totalNeta / qty : totalNeta;
-      const pagoTxt = (v.condicion || 'CONTADO') === 'CONTADO' ? 'EFECTIVO' : `CRÉDITO (${Number(v.dias_credito || 30)} DÍAS)`;
+      const pagoTxt = (v.condicion || 'CONTADO') === 'CREDITO' ? `CRÉDITO (${Number(v.dias_credito || 30)} DÍAS)` : '';
 
-      const win = window.open('', '_blank', 'width=850,height=700');
+      const win = window.open('', '_blank', 'width=850,height=950');
       if (!win) {
         showToast('Permite las ventanas emergentes para imprimir o descargar el PDF.', '⚠️');
         return;
@@ -1172,42 +1253,43 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Recibo ${docMostrar} - M&M COMPUTER</title>
+  <title>Comprobante de Compra ${docMostrar} - M&M COMPUTER</title>
   <style>
+    @page { size: letter portrait; margin: 0.4in; }
     * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
-    body { margin: 20px; color: #111; background: #fff; }
-    .no-print { margin-bottom: 16px; display: flex; gap: 10px; justify-content: flex-end; }
+    body { margin: 0; padding: 12px; color: #111; background: #fff; }
+    .no-print { margin-bottom: 12px; display: flex; gap: 10px; justify-content: flex-end; max-width: 7.7in; margin-left: auto; margin-right: auto; }
     .btn { padding: 8px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
     .btn-print { background: #0f172a; color: #fff; }
     .btn-close { background: #e2e8f0; color: #0f172a; }
-    .recibo { max-width: 780px; margin: 0 auto; border: 2px solid #1e293b; padding: 18px 22px; }
-    .header { text-align: center; border-bottom: 2px solid #1e293b; padding-bottom: 10px; margin-bottom: 12px; }
-    .brand { font-size: 26px; font-weight: 900; letter-spacing: 1px; margin: 0; color: #0f172a; }
+    .recibo { width: 100%; max-width: 7.7in; margin: 0 auto; border: 2px solid #1e293b; padding: 16px 20px; page-break-inside: avoid; }
+    .header { text-align: center; border-bottom: 2px solid #1e293b; padding-bottom: 8px; margin-bottom: 10px; }
+    .brand { font-size: 24px; font-weight: 900; letter-spacing: 1px; margin: 0; color: #0f172a; }
     .subbrand { font-size: 13px; font-weight: 700; margin: 2px 0; }
     .addr { font-size: 11px; color: #334155; margin: 2px 0; }
-    .title-row { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; }
-    .doc-title { font-size: 18px; font-weight: 800; letter-spacing: 1px; }
-    .doc-num { font-size: 14px; font-weight: 700; color: #b91c1c; border: 1.5px solid #b91c1c; padding: 3px 10px; border-radius: 4px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+    .title-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
+    .doc-title { font-size: 16px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; }
+    .doc-num { font-size: 13px; font-weight: 700; color: #b91c1c; border: 1.5px solid #b91c1c; padding: 3px 10px; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11.5px; }
     th, td { border: 1px solid #334155; padding: 6px 8px; }
-    th { background: #f1f5f9; text-align: center; font-weight: 700; text-transform: uppercase; font-size: 11px; }
+    th { background: #f1f5f9; text-align: center; font-weight: 700; text-transform: uppercase; font-size: 10.5px; }
     .info-table td { border: 1px solid #64748b; }
-    .label { font-weight: 700; font-size: 11px; color: #1e293b; width: 14%; background: #f8fafc; }
+    .label { font-weight: 700; font-size: 10.5px; color: #1e293b; width: 13%; background: #f8fafc; }
     .right { text-align: right; }
     .center { text-align: center; }
-    .garantia { font-size: 10.5px; color: #1e293b; line-height: 1.4; }
-    .firma-box { margin-top: 38px; text-align: center; font-size: 11px; font-weight: 700; }
-    .firma-line { width: 240px; border-top: 1px solid #0f172a; margin: 0 auto 4px; }
+    .garantia { font-size: 10px; color: #1e293b; line-height: 1.4; }
+    .firma-box { margin-top: 32px; text-align: center; font-size: 10.5px; font-weight: 700; }
+    .firma-line { width: 220px; border-top: 1px solid #0f172a; margin: 0 auto 4px; }
     @media print {
       .no-print { display: none !important; }
-      body { margin: 0; }
-      .recibo { border: 2px solid #000; }
+      body { padding: 0; margin: 0; }
+      .recibo { border: 2px solid #000; max-width: 100%; }
     }
   </style>
 </head>
 <body>
   <div class="no-print">
-    <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir / Guardar como PDF</button>
+    <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir / Guardar como PDF (Carta)</button>
     <button class="btn btn-close" onclick="window.close()">Cerrar</button>
   </div>
   <div class="recibo">
@@ -1219,18 +1301,18 @@
     </div>
 
     <div class="title-row">
-      <span class="doc-title">RECIBO</span>
+      <span class="doc-title">COMPROBANTE DE COMPRA</span>
       <span class="doc-num">N° ${docMostrar}</span>
     </div>
 
     <table class="info-table">
       <tr>
         <td class="label">CLIENTE</td>
-        <td style="width:36%">${v.cliente || ''}</td>
+        <td style="width:37%">${v.cliente || ''}</td>
         <td class="label">VENDEDOR</td>
-        <td style="width:20%">${vndNombre}</td>
+        <td style="width:22%">${vndNombre}</td>
         <td class="label">FECHA:</td>
-        <td style="width:14%">${fechaStr}</td>
+        <td style="width:15%">${fechaStr}</td>
       </tr>
       <tr>
         <td class="label">DUI:</td>
@@ -1260,7 +1342,7 @@
     <table>
       <tr>
         <td class="label center" style="width:14%">TIENDA</td>
-        <td class="center" style="width:8%; font-weight:700;">X</td>
+        <td class="center" style="width:8%;">&nbsp;</td>
         <td class="label center" style="width:14%">ENVIO</td>
         <td class="center" style="width:8%;">&#9744;</td>
         <td class="label center" style="width:18%">REPARTIDOR</td>
@@ -1301,7 +1383,7 @@
         const docMostrar = obtenerCorrelativoMostrar(v, idxOriginal);
         const fechaStr = formatearSoloFecha(v.fecha);
         const horaStr = formatearSoloHora(v.fecha);
-        const vndNombre = v.vendedor_nombre || '—';
+        const vndNombre = v.vendedor_nombre || v.vendedor_codigo || '—';
 
         const gravado = Number(v.total_gravado || 0);
         const iva = Number(v.total_iva || 0);
@@ -1326,6 +1408,7 @@
           <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-indigo-900">${docMostrar}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-slate-700">${vndNombre}</td>
           <td class="px-3 py-2.5 whitespace-nowrap font-medium text-slate-900">${v.cliente}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-600">${v.dui || '—'}</td>
           <td class="px-3 py-2.5 whitespace-nowrap">${segBadge}</td>
           <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-slate-800">${v.sku}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${descSku}</td>
@@ -1341,7 +1424,7 @@
             <button type="button" onclick="imprimirReciboPDF(${idxOriginal})" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold rounded-md transition">🖨️ Imprimir / PDF</button>
           </td>
         </tr>`;
-      }).join('') || '<tr><td colspan="17" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
+      }).join('') || '<tr><td colspan="18" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
     }
     function renderBalance(lista) {
       let tD = 0, tH = 0;
