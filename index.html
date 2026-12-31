@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v8.2 (ERP modular)</title>
+  <title>ERP Modular Ágil SV — v8.2 (CxC y CxP separados)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -43,7 +43,8 @@
       </button>
       <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🧾 Ventas</button>
       <button onclick="switchTab('vendedores')" id="tab-vendedores" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">👔 Vendedores</button>
-      <button onclick="switchTab('cxc_cxp')" id="tab-cxc_cxp" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💳 CxC / CxP</button>
+      <button onclick="switchTab('cxc')" id="tab-cxc" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💳 Cuentas por Cobrar</button>
+      <button onclick="switchTab('cxp')" id="tab-cxp" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💰 Cuentas por Pagar</button>
       <button onclick="switchTab('balance')" id="tab-balance" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">⚖️ Balanza</button>
     </div>
   </nav>
@@ -397,72 +398,57 @@
       </div>
     </section>
 
-    <!-- 6. CXC / CXP (CON ALERTAS DE VENCIMIENTO RESPECTO A LA FECHA DE HOY) -->
-    <section id="view-cxc_cxp" class="tab-view hidden space-y-6">
+    <section id="view-cxc" class="tab-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div><h2 class="text-xl font-bold text-slate-900">Cuentas por Cobrar (CxC)</h2><p class="text-sm text-slate-500">Control individual de saldos y cobros de clientes · Cuenta contable 110201</p></div>
+        <span class="text-xs font-medium text-slate-500">Detalle independiente de movimientos</span>
+      </div>
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
-        <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 mb-3">
-          <h2 class="text-lg font-bold text-slate-900">Registrar Cobro (CxC) o Pago (CxP)</h2>
-          <span id="fechaHoyBadge" class="text-xs font-medium text-slate-500"></span>
-        </div>
-        <form onsubmit="enviarAbono(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Tipo</label><select id="aTipo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="COBRO_CXC">Cobro a Cliente (CxC)</option><option value="PAGO_CXP">Pago a Proveedor (CxP)</option></select></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Referencia</label><input id="aRef" type="text" required placeholder="REC-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Monto ($)</label><input id="aMonto" type="number" step="0.01" min="0.01" required placeholder="100.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <button id="btnGuardarAbono" type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg">Aplicar</button>
+        <h3 class="text-base font-bold text-slate-900 mb-3">Registrar cobro de cliente</h3>
+        <form onsubmit="enviarAbono(event, 'COBRO_CXC', 'aRefCxc', 'aMontoCxc', 'btnGuardarAbonoCxc')" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Referencia / documento</label><input id="aRefCxc" type="text" required placeholder="REC-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Monto ($)</label><input id="aMontoCxc" type="number" step="0.01" min="0.01" required placeholder="100.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <button id="btnGuardarAbonoCxc" type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg">Aplicar cobro</button>
         </form>
       </div>
-      <!-- Resumen rápido en la misma pantalla -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex justify-between items-center">
-          <div>
-            <p class="text-[11px] font-bold uppercase text-emerald-800">Total CxC (110201)</p>
-            <p class="text-[11px] text-emerald-700">Por cobrar a clientes</p>
-          </div>
-          <span id="totalCxCBox" class="text-xl font-bold text-emerald-900 font-mono">$0.00</span>
-        </div>
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex justify-between items-center">
-          <div>
-            <p class="text-[11px] font-bold uppercase text-amber-800">Total CxP (210101)</p>
-            <p class="text-[11px] text-amber-700">Por pagar a proveedores</p>
-          </div>
-          <span id="totalCxPBox" class="text-xl font-bold text-amber-900 font-mono">$0.00</span>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex justify-between items-center text-white">
-          <div>
-            <p class="text-[11px] font-bold uppercase text-slate-300">Posición Neta</p>
-            <p class="text-[11px] text-slate-400">CxC − CxP</p>
-          </div>
-          <span id="totalNetoCxCCxP" class="text-xl font-bold font-mono text-emerald-400">$0.00</span>
-        </div>
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex justify-between items-center">
+        <div><p class="text-[11px] font-bold uppercase text-emerald-800">Saldo CXC (110201)</p><p class="text-[11px] text-emerald-700">Por cobrar a clientes</p></div>
+        <span id="totalCxCBox" class="text-2xl font-bold text-emerald-900 font-mono">$0.00</span>
       </div>
-
-      <!-- Tabla unificada de CxC y CxP a nivel de columna -->
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <h3 class="text-sm font-bold text-slate-800">Auxiliar Unificado: Cuentas por Cobrar (CxC) y por Pagar (CxP)</h3>
-          <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs font-semibold">
-            <button type="button" onclick="filtrarAuxiliar('TODOS')" id="filtro-aux-TODOS" class="px-3 py-1 rounded-md bg-slate-900 text-white">Todos</button>
-            <button type="button" onclick="filtrarAuxiliar('CXC')" id="filtro-aux-CXC" class="px-3 py-1 rounded-md text-emerald-700 hover:bg-emerald-50">CxC (110201)</button>
-            <button type="button" onclick="filtrarAuxiliar('CXP')" id="filtro-aux-CXP" class="px-3 py-1 rounded-md text-amber-700 hover:bg-amber-50">CxP (210101)</button>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-slate-200 text-sm">
-            <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
-              <tr>
-                <th class="px-3 py-3 text-left whitespace-nowrap">Cuenta</th>
-                <th class="px-3 py-3 text-left whitespace-nowrap">Fecha</th>
-                <th class="px-3 py-3 text-left whitespace-nowrap">Partida</th>
-                <th class="px-3 py-3 text-left whitespace-nowrap">Referencia / Tercero</th>
-                <th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th>
-                <th class="px-3 py-3 text-center whitespace-nowrap">Estado</th>
-                <th class="px-3 py-3 text-right whitespace-nowrap">Cargo (Debe)</th>
-                <th class="px-3 py-3 text-right whitespace-nowrap">Abono (Haber)</th>
-              </tr>
-            </thead>
-            <tbody id="tablaAuxiliaresUnificada" class="divide-y divide-slate-100 text-xs"></tbody>
-          </table>
-        </div>
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2"><h3 class="text-sm font-bold text-slate-800">Auxiliar detallado — Cuentas por Cobrar (CxC)</h3><span id="cxcCount" class="text-xs text-slate-500">0 movimientos</span></div>
+        <div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold"><tr>
+            <th class="px-3 py-3 text-left whitespace-nowrap">Fecha</th><th class="px-3 py-3 text-left whitespace-nowrap">Partida</th><th class="px-3 py-3 text-left whitespace-nowrap">Referencia / Tercero</th><th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th><th class="px-3 py-3 text-center whitespace-nowrap">Estado</th><th class="px-3 py-3 text-right whitespace-nowrap">Cargo (Debe)</th><th class="px-3 py-3 text-right whitespace-nowrap">Abono (Haber)</th><th class="px-3 py-3 text-right whitespace-nowrap">Saldo movimiento</th>
+          </tr></thead><tbody id="tablaAuxiliarCxC" class="divide-y divide-slate-100 text-xs"></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section id="view-cxp" class="tab-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div><h2 class="text-xl font-bold text-slate-900">Cuentas por Pagar (CxP)</h2><p class="text-sm text-slate-500">Control individual de saldos y pagos a proveedores · Cuenta contable 210101</p></div>
+        <span class="text-xs font-medium text-slate-500">Detalle independiente de movimientos</span>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <h3 class="text-base font-bold text-slate-900 mb-3">Registrar pago a proveedor</h3>
+        <form onsubmit="enviarAbono(event, 'PAGO_CXP', 'aRefCxp', 'aMontoCxp', 'btnGuardarAbonoCxp')" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Referencia / documento</label><input id="aRefCxp" type="text" required placeholder="PAG-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Monto ($)</label><input id="aMontoCxp" type="number" step="0.01" min="0.01" required placeholder="100.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <button id="btnGuardarAbonoCxp" type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg">Aplicar pago</button>
+        </form>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex justify-between items-center">
+        <div><p class="text-[11px] font-bold uppercase text-amber-800">Saldo CXP (210101)</p><p class="text-[11px] text-amber-700">Por pagar a proveedores</p></div>
+        <span id="totalCxPBox" class="text-2xl font-bold text-amber-900 font-mono">$0.00</span>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2"><h3 class="text-sm font-bold text-slate-800">Auxiliar detallado — Cuentas por Pagar (CxP)</h3><span id="cxpCount" class="text-xs text-slate-500">0 movimientos</span></div>
+        <div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold"><tr>
+            <th class="px-3 py-3 text-left whitespace-nowrap">Fecha</th><th class="px-3 py-3 text-left whitespace-nowrap">Partida</th><th class="px-3 py-3 text-left whitespace-nowrap">Referencia / Tercero</th><th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th><th class="px-3 py-3 text-center whitespace-nowrap">Estado</th><th class="px-3 py-3 text-right whitespace-nowrap">Cargo (Debe)</th><th class="px-3 py-3 text-right whitespace-nowrap">Abono (Haber)</th><th class="px-3 py-3 text-right whitespace-nowrap">Saldo movimiento</th>
+          </tr></thead><tbody id="tablaAuxiliarCxP" class="divide-y divide-slate-100 text-xs"></tbody>
+        </table></div>
       </div>
     </section>
 
@@ -1010,95 +996,46 @@
 
     let cacheCxC = [];
     let cacheCxP = [];
-    let filtroAuxActual = 'TODOS';
-
-    function filtrarAuxiliar(tipo) {
-      filtroAuxActual = tipo;
-      ['TODOS', 'CXC', 'CXP'].forEach(t => {
-        const b = document.getElementById(`filtro-aux-${t}`);
-        if (!b) return;
-        if (t === tipo) {
-          b.className = t === 'CXC'
-            ? 'px-3 py-1 rounded-md bg-emerald-600 text-white'
-            : t === 'CXP'
-              ? 'px-3 py-1 rounded-md bg-amber-600 text-white'
-              : 'px-3 py-1 rounded-md bg-slate-900 text-white';
-        } else {
-          b.className = t === 'CXC'
-            ? 'px-3 py-1 rounded-md text-emerald-700 hover:bg-emerald-50'
-            : t === 'CXP'
-              ? 'px-3 py-1 rounded-md text-amber-700 hover:bg-amber-50'
-              : 'px-3 py-1 rounded-md text-slate-700 hover:bg-slate-100';
-        }
-      });
-      renderAuxiliares(cacheCxC, cacheCxP);
-    }
 
     function obtenerFechaVencimientoTexto(r, tipo) {
-      const esCargoCxC = tipo === 'CXC' && Number(r.debe || 0) > 0;
-      const esCargoCxP = tipo === 'CXP' && Number(r.haber || 0) > 0;
-      if (!esCargoCxC && !esCargoCxP) return '—';
-      let venc = null;
-      let est = false;
-      if (r.fecha_vencimiento) {
-        venc = new Date(r.fecha_vencimiento);
-      } else if (r.fecha) {
-        venc = new Date(r.fecha);
-        venc.setDate(venc.getDate() + 30);
-        est = true;
-      }
+      const esCargo = tipo === 'CXC' ? Number(r.debe || 0) > 0 : Number(r.haber || 0) > 0;
+      if (!esCargo) return '—';
+      let venc = r.fecha_vencimiento ? new Date(r.fecha_vencimiento) : null;
+      let estimada = false;
+      if ((!venc || isNaN(venc.getTime())) && r.fecha) { venc = new Date(r.fecha); venc.setDate(venc.getDate() + 30); estimada = true; }
       if (!venc || isNaN(venc.getTime())) return '—';
-      return venc.toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric' }) + (est ? ' (est.)' : '');
+      return venc.toLocaleDateString('es-SV', {day:'2-digit',month:'2-digit',year:'numeric'}) + (estimada ? ' (est.)' : '');
+    }
+
+    function renderTablaAuxiliar(lista, tipo, tbodyId, countId) {
+      const tbody = document.getElementById(tbodyId);
+      if (!tbody) return;
+      const ordenados = [...(lista || [])].sort((a,b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
+      let saldo = 0;
+      const filas = ordenados.map(r => {
+        const debe = Number(r.debe || 0), haber = Number(r.haber || 0);
+        saldo += tipo === 'CXC' ? debe - haber : haber - debe;
+        const fecha = formatearSoloFecha(r.fecha);
+        const venc = obtenerFechaVencimientoTexto(r, tipo);
+        const estado = calcularBadgeVencimiento(r, tipo) || '<span class="text-slate-400">—</span>';
+        return `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fecha}</td><td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-500">${r.numero_partida || '—'}</td><td class="px-3 py-2.5 min-w-[220px] font-medium text-slate-800">${r.referencia || '—'}</td><td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${venc}</td><td class="px-3 py-2.5 whitespace-nowrap text-center">${estado}</td><td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${debe>0?'text-emerald-700 font-semibold':'text-slate-300'}">${debe>0?fmt(debe):'—'}</td><td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${haber>0?'text-red-600 font-semibold':'text-slate-300'}">${haber>0?fmt(haber):'—'}</td><td class="px-3 py-2.5 whitespace-nowrap text-right font-mono font-semibold">${fmt(saldo)}</td></tr>`;
+      });
+      tbody.innerHTML = filas.join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin movimientos registrados.</td></tr>';
+      const count = document.getElementById(countId);
+      if (count) count.textContent = `${ordenados.length} movimiento${ordenados.length === 1 ? '' : 's'}`;
     }
 
     function renderAuxiliares(cxc, cxp) {
       cacheCxC = cxc || [];
       cacheCxP = cxp || [];
-
-      const sCxC = cacheCxC.reduce((a, r) => a + (Number(r.debe || 0) - Number(r.haber || 0)), 0);
-      const sCxP = cacheCxP.reduce((a, r) => a + (Number(r.haber || 0) - Number(r.debe || 0)), 0);
-      const sNeto = sCxC - sCxP;
-
-      document.getElementById('totalCxCBox').textContent = fmt(sCxC);
-      document.getElementById('totalCxPBox').textContent = fmt(sCxP);
-      const netoEl = document.getElementById('totalNetoCxCCxP');
-      if (netoEl) {
-        netoEl.textContent = fmt(sNeto);
-        netoEl.className = sNeto >= 0 ? 'text-xl font-bold font-mono text-emerald-400' : 'text-xl font-bold font-mono text-red-400';
-      }
-
-      const combinar = [];
-      if (filtroAuxActual === 'TODOS' || filtroAuxActual === 'CXC') {
-        cacheCxC.forEach(r => combinar.push({ ...r, _tipo: 'CXC' }));
-      }
-      if (filtroAuxActual === 'TODOS' || filtroAuxActual === 'CXP') {
-        cacheCxP.forEach(r => combinar.push({ ...r, _tipo: 'CXP' }));
-      }
-      combinar.sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
-
-      const tbody = document.getElementById('tablaAuxiliaresUnificada');
-      if (!tbody) return;
-      tbody.innerHTML = combinar.length ? combinar.map(r => {
-        const esCxC = r._tipo === 'CXC';
-        const cuentaBadge = esCxC
-          ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap">CxC · 110201</span>'
-          : '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">CxP · 210101</span>';
-        const fechaStr = formatearSoloFecha(r.fecha);
-        const vencStr = obtenerFechaVencimientoTexto(r, r._tipo);
-        const badgeEstado = calcularBadgeVencimiento(r, r._tipo) || '<span class="text-slate-400">—</span>';
-        const debeVal = Number(r.debe || 0);
-        const haberVal = Number(r.haber || 0);
-        return `<tr class="hover:bg-slate-50">
-          <td class="px-3 py-2.5 whitespace-nowrap">${cuentaBadge}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fechaStr}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-500">${r.numero_partida || '—'}</td>
-          <td class="px-3 py-2.5 font-medium text-slate-800 min-w-[220px]">${r.referencia || '—'}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${vencStr}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-center">${badgeEstado}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${debeVal > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-300'}">${debeVal > 0 ? fmt(debeVal) : '—'}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${haberVal > 0 ? 'text-red-600 font-semibold' : 'text-slate-300'}">${haberVal > 0 ? fmt(haberVal) : '—'}</td>
-        </tr>`;
-      }).join('') : '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin movimientos en esta vista.</td></tr>';
+      const sCxC = cacheCxC.reduce((a,r) => a + Number(r.debe || 0) - Number(r.haber || 0), 0);
+      const sCxP = cacheCxP.reduce((a,r) => a + Number(r.haber || 0) - Number(r.debe || 0), 0);
+      const cxcEl = document.getElementById('totalCxCBox');
+      const cxpEl = document.getElementById('totalCxPBox');
+      if (cxcEl) cxcEl.textContent = fmt(sCxC);
+      if (cxpEl) cxpEl.textContent = fmt(sCxP);
+      renderTablaAuxiliar(cacheCxC, 'CXC', 'tablaAuxiliarCxC', 'cxcCount');
+      renderTablaAuxiliar(cacheCxP, 'CXP', 'tablaAuxiliarCxP', 'cxpCount');
     }
 
     // -------------------------------------------------------------------------
@@ -1225,13 +1162,16 @@
       }
     }
 
-    async function enviarAbono(e) {
+    async function enviarAbono(e, tipo, refId, montoId, btnId) {
       e.preventDefault();
+      const referencia = document.getElementById(refId).value.trim();
+      const monto = Number(document.getElementById(montoId).value);
+      if (!referencia || !Number.isFinite(monto) || monto <= 0) { showToast('Ingrese una referencia y un monto válido.', '⚠️'); return; }
       const ok = await postGAS({
         action: 'registrar_abono',
-        data: { tipo: document.getElementById('aTipo').value, referencia: document.getElementById('aRef').value.trim(), monto: Number(document.getElementById('aMonto').value) }
-      }, document.getElementById('btnGuardarAbono'), 'Aplicar', (r) => `Partida: ${r.numPartida}`);
-      if (ok) e.target.reset();
+        data: { tipo, referencia, monto }
+      }, document.getElementById(btnId), tipo === 'COBRO_CXC' ? 'Aplicar cobro' : 'Aplicar pago', (r) => `Partida: ${r.numPartida}`);
+      if (ok) { e.target.reset(); cargarDatosSheets(); }
     }
 
     function renderTerceros(lista) {
