@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v22.0 (Fecha Documento en Compras y MIGO · Estado al Inicio)</title>
+  <title>ERP Modular Ágil SV — v23.1 (CxC y CxP: Warning 'Vencida' · Días Vencidos · Alerta Día Hábil)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -21,7 +21,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v22.0 · Fecha Doc Compras/MIGO · Estado al Inicio · Dashboard</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v23.1 · CxC/CxP Warning Vencida · Días Vencidos · Dashboard</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -542,6 +542,8 @@
         </div>
       </div>
 
+      <div id="warningBannerCxC" class="hidden"></div>
+
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <h3 class="text-sm font-bold text-slate-900 mb-3">Registrar Cobro a Cliente (CxC)</h3>
         <form onsubmit="enviarAbonoCxC(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
@@ -559,10 +561,11 @@
               <tr>
                 <th class="px-3 py-3 text-center whitespace-nowrap">Estado</th>
                 <th class="px-3 py-3 text-left whitespace-nowrap">Fecha</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th>
+                <th class="px-3 py-3 text-center whitespace-nowrap">Días Vencimiento</th>
                 <th class="px-3 py-3 text-left whitespace-nowrap">Partida</th>
                 <th class="px-3 py-3 text-left whitespace-nowrap">Factura Correlativo</th>
                 <th class="px-3 py-3 text-left whitespace-nowrap">Cliente</th>
-                <th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th>
                 <th class="px-3 py-3 text-right whitespace-nowrap">Cargo (Debe)</th>
                 <th class="px-3 py-3 text-right whitespace-nowrap">Abono (Haber)</th>
               </tr>
@@ -607,6 +610,8 @@
         </div>
       </div>
 
+      <div id="warningBannerCxP" class="hidden"></div>
+
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <h3 class="text-sm font-bold text-slate-900 mb-3">Registrar Pago a Proveedor (CxP)</h3>
         <form onsubmit="enviarAbonoCxP(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
@@ -624,10 +629,11 @@
               <tr>
                 <th class="px-3 py-3 text-center whitespace-nowrap">Estado</th>
                 <th class="px-3 py-3 text-left whitespace-nowrap">Fecha</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th>
+                <th class="px-3 py-3 text-center whitespace-nowrap">Días Vencimiento</th>
                 <th class="px-3 py-3 text-left whitespace-nowrap">Partida</th>
                 <th class="px-3 py-3 text-left whitespace-nowrap">Factura</th>
                 <th class="px-3 py-3 text-left whitespace-nowrap">Proveedor</th>
-                <th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th>
                 <th class="px-3 py-3 text-right whitespace-nowrap">Pago (Debe)</th>
                 <th class="px-3 py-3 text-right whitespace-nowrap">Factura (Haber)</th>
               </tr>
@@ -1294,40 +1300,71 @@
     // -------------------------------------------------------------------------
     // AUXILIARES CXC / CXP CON WARNING DE VENCIMIENTO (HOY vs FECHA VENCIMIENTO)
     // -------------------------------------------------------------------------
-    function calcularBadgeVencimiento(r, tipo) {
-      // Solo mostrar alerta en los documentos que generan deuda (no en abonos/recibos)
+    function obtenerFechaVencimientoDate(r, tipo) {
       const esCargoCxC = tipo === 'CXC' && Number(r.debe || 0) > 0;
       const esCargoCxP = tipo === 'CXP' && Number(r.haber || 0) > 0;
-      if (!esCargoCxC && !esCargoCxP) return '';
+      if (!esCargoCxC && !esCargoCxP) return null;
 
       let venc = null;
-      let estimado = false;
-
       if (r.fecha_vencimiento) {
         venc = new Date(r.fecha_vencimiento);
       } else if (r.fecha) {
         venc = new Date(r.fecha);
-        venc.setDate(venc.getDate() + 30); // Fallback: +30 días por defecto
-        estimado = true;
+        venc.setDate(venc.getDate() + 30);
       }
+      if (!venc || isNaN(venc.getTime())) return null;
+      venc.setHours(0, 0, 0, 0);
+      return venc;
+    }
 
-      if (!venc || isNaN(venc.getTime())) return '';
+    // Si el vencimiento cae sábado (6) o domingo (0), el día hábil anterior es el viernes.
+    function obtenerFechaAlertaHabil(venc) {
+      if (!venc) return null;
+      const alerta = new Date(venc.getTime());
+      alerta.setHours(0, 0, 0, 0);
+      const day = alerta.getDay();
+      if (day === 6) alerta.setDate(alerta.getDate() - 1);      // Sábado -> Viernes
+      else if (day === 0) alerta.setDate(alerta.getDate() - 2); // Domingo -> Viernes
+      return alerta;
+    }
+
+    function calcularInfoVencimiento(r, tipo) {
+      const venc = obtenerFechaVencimientoDate(r, tipo);
+      if (!venc) {
+        return { badge: '', vencTexto: '—', diasVencidoTexto: '', enWarning: false, esVencido: false, diasVencido: 0 };
+      }
 
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
-      venc.setHours(0, 0, 0, 0);
 
-      const diffDias = Math.round((venc - hoy) / (1000 * 60 * 60 * 24));
-      const fVencStr = venc.toLocaleDateString('es-SV');
-      const sufijo = estimado ? ' (est. 30d)' : '';
+      const fechaAlerta = obtenerFechaAlertaHabil(venc);
+      const vencTexto = venc.toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const diffReal = Math.round((venc - hoy) / (1000 * 60 * 60 * 24));
+      const esVencido = diffReal < 0;
+      const diasVencido = esVencido ? Math.abs(diffReal) : 0;
+      const enWarning = hoy >= fechaAlerta; // Se levanta el día de vencimiento o el viernes anterior si cae fin de semana
 
-      if (diffDias < 0) {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">🔴 VENCIDA</span>`;
-      } else if (diffDias <= 5) {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">🟡 POR VENCER</span>`;
+      let badge = '';
+      if (esVencido) {
+        badge = '<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">🔴 Vencida</span>';
+      } else if (enWarning) {
+        badge = '<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">⚠️ Vencida</span>';
       } else {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700">🟢 AL DÍA</span>`;
+        badge = '<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700">🟢 AL DÍA</span>';
       }
+
+      return {
+        badge,
+        vencTexto,
+        diasVencidoTexto: esVencido ? String(diasVencido) : '',
+        enWarning,
+        esVencido,
+        diasVencido
+      };
+    }
+
+    function calcularBadgeVencimiento(r, tipo) {
+      return calcularInfoVencimiento(r, tipo).badge;
     }
 
     let cacheCxC = [];
@@ -1370,7 +1407,7 @@
         est = true;
       }
       if (!venc || isNaN(venc.getTime())) return '—';
-      return venc.toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric' }) + (est ? ' (est.)' : '');
+      return venc.toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric' });
     }
 
     function separarFacturaYCliente(referencia) {
@@ -1438,26 +1475,39 @@
       if (document.getElementById('totalAbonosCxC')) document.getElementById('totalAbonosCxC').textContent = fmt(abonosCxC);
 
       const tbodyCxC = document.getElementById('tablaCxCDetalle');
+      const warnCxC = document.getElementById('warningBannerCxC');
+      let alertasCxC = 0;
       if (tbodyCxC) {
         const cxcOrdenado = [...cacheCxC].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
         tbodyCxC.innerHTML = cxcOrdenado.length ? cxcOrdenado.map(r => {
           const fechaStr = formatearSoloFecha(r.fecha);
           const { factura, cliente } = separarFacturaYCliente(r.referencia);
-          const vencStr = obtenerFechaVencimientoTexto(r, 'CXC');
-          const badgeEstado = calcularBadgeVencimiento(r, 'CXC') || '<span class="text-slate-400">—</span>';
+          const infoV = calcularInfoVencimiento(r, 'CXC');
+          if (infoV.enWarning) alertasCxC++;
+          const badgeEstado = infoV.badge || '<span class="text-slate-400">—</span>';
           const debeVal = Number(r.debe || 0);
           const haberVal = Number(r.haber || 0);
-          return `<tr class="hover:bg-slate-50">
+          return `<tr class="hover:bg-slate-50 ${infoV.esVencido ? 'bg-red-50/40' : infoV.enWarning ? 'bg-amber-50/40' : ''}">
             <td class="px-3 py-2.5 whitespace-nowrap text-center">${badgeEstado}</td>
             <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fechaStr}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${infoV.vencTexto}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-center font-mono font-bold text-red-700">${infoV.diasVencidoTexto}</td>
             <td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-500">${r.numero_partida || '—'}</td>
             <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-indigo-900">${factura || '—'}</td>
             <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">${cliente}</td>
-            <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${vencStr}</td>
             <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${debeVal > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-300'}">${debeVal > 0 ? fmt(debeVal) : '—'}</td>
             <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${haberVal > 0 ? 'text-slate-700 font-semibold' : 'text-slate-300'}">${haberVal > 0 ? fmt(haberVal) : '—'}</td>
           </tr>`;
-        }).join('') : '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin movimientos de Cuentas por Cobrar.</td></tr>';
+        }).join('') : '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">Sin movimientos de Cuentas por Cobrar.</td></tr>';
+      }
+      if (warnCxC) {
+        if (alertasCxC > 0) {
+          warnCxC.className = 'bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-2';
+          warnCxC.innerHTML = `<span>⚠️</span><span><strong>Atención CxC:</strong> Tienes <strong>${alertasCxC}</strong> documento(s) vencido(s) o por vencer hoy (incluye vencimientos de fin de semana adelantados al viernes hábil anterior).</span>`;
+        } else {
+          warnCxC.className = 'hidden';
+          warnCxC.innerHTML = '';
+        }
       }
 
       // --- CxP (210101) ---
@@ -1470,26 +1520,39 @@
       if (document.getElementById('totalAbonosCxP')) document.getElementById('totalAbonosCxP').textContent = fmt(pagosCxP);
 
       const tbodyCxP = document.getElementById('tablaCxPDetalle');
+      const warnCxP = document.getElementById('warningBannerCxP');
+      let alertasCxP = 0;
       if (tbodyCxP) {
         const cxpOrdenado = [...cacheCxP].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
         tbodyCxP.innerHTML = cxpOrdenado.length ? cxpOrdenado.map(r => {
           const fechaStr = formatearSoloFecha(r.fecha);
           const { factura, proveedor } = separarFacturaYProveedor(r.referencia);
-          const vencStr = obtenerFechaVencimientoTexto(r, 'CXP');
-          const badgeEstado = calcularBadgeVencimiento(r, 'CXP') || '<span class="text-slate-400">—</span>';
+          const infoV = calcularInfoVencimiento(r, 'CXP');
+          if (infoV.enWarning) alertasCxP++;
+          const badgeEstado = infoV.badge || '<span class="text-slate-400">—</span>';
           const debeVal = Number(r.debe || 0);
           const haberVal = Number(r.haber || 0);
-          return `<tr class="hover:bg-slate-50">
+          return `<tr class="hover:bg-slate-50 ${infoV.esVencido ? 'bg-red-50/40' : infoV.enWarning ? 'bg-amber-50/40' : ''}">
             <td class="px-3 py-2.5 whitespace-nowrap text-center">${badgeEstado}</td>
             <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fechaStr}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${infoV.vencTexto}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-center font-mono font-bold text-red-700">${infoV.diasVencidoTexto}</td>
             <td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-500">${r.numero_partida || '—'}</td>
             <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-amber-900">${factura || '—'}</td>
             <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">${proveedor}</td>
-            <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${vencStr}</td>
             <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${debeVal > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-300'}">${debeVal > 0 ? fmt(debeVal) : '—'}</td>
             <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${haberVal > 0 ? 'text-amber-700 font-semibold' : 'text-slate-300'}">${haberVal > 0 ? fmt(haberVal) : '—'}</td>
           </tr>`;
-        }).join('') : '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin movimientos de Cuentas por Pagar.</td></tr>';
+        }).join('') : '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">Sin movimientos de Cuentas por Pagar.</td></tr>';
+      }
+      if (warnCxP) {
+        if (alertasCxP > 0) {
+          warnCxP.className = 'bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-2';
+          warnCxP.innerHTML = `<span>⚠️</span><span><strong>Atención CxP:</strong> Tienes <strong>${alertasCxP}</strong> documento(s) vencido(s) o por vencer hoy (incluye vencimientos de fin de semana adelantados al viernes hábil anterior).</span>`;
+        } else {
+          warnCxP.className = 'hidden';
+          warnCxP.innerHTML = '';
+        }
       }
     }
 
