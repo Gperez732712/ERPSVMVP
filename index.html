@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v27.0 (Jerarquía Tipo/Línea/Marca/Condición · SKU Auto MM · DUI 9 Dígitos · Gastos)</title>
+  <title>ERP Modular Ágil SV — v28.0 (Control de Acceso por Usuario · Jerarquía Tipo/Línea/Marca/Condición · Gastos)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -21,10 +21,13 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v27.0 · Jerarquía Tipo/Línea/Marca/Condición · SKU Auto MM · Gastos</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v28.0 · Acceso por Usuario · Tipo/Línea/Marca/Condición · Gastos</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
+        <select id="activeUserSelect" onchange="cambiarUsuarioActivo(this.value)" title="Usuario activo" class="text-xs bg-slate-800 text-white border border-slate-700 px-2 py-1.5 rounded-lg focus:outline-none">
+          <option value="ADMIN">Admin (Todos)</option>
+        </select>
         <span id="connBadge" class="inline-flex items-center px-2 py-1 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
           Conectando...
         </span>
@@ -51,6 +54,7 @@
       <button onclick="switchTab('cxp')" id="tab-cxp" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📤 CxP (Pagar)</button>
       <button onclick="switchTab('resultados')" id="tab-resultados" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📈 Estado de Resultados</button>
       <button onclick="switchTab('balance')" id="tab-balance" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">⚖️ Balanza</button>
+      <button onclick="switchTab('accesos')" id="tab-accesos" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🔐 Accesos</button>
     </div>
   </nav>
 
@@ -983,6 +987,67 @@
         </table>
       </div>
     </section>
+    <!-- 8. ADMINISTRACIÓN DE ACCESOS (SIN CONTRASEÑA) -->
+    <section id="view-accesos" class="tab-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Administración de Acceso por Usuario</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Define usuarios sin contraseña y los módulos habilitados. Se sincroniza en Google Sheets para PC y celular.</p>
+        </div>
+        <button onclick="cargarDatosSheets(true)" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium">↻ Sincronizar</button>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900">Crear o Actualizar Usuario</h3>
+        <form onsubmit="enviarUsuarioAcceso(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Usuario *</label>
+              <input id="usrCodigo" type="text" required placeholder="BODEGA1" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono uppercase" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Nombre *</label>
+              <input id="usrNombre" type="text" required placeholder="Encargado Bodega" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Rol</label>
+              <select id="usrRol" onchange="aplicarPlantillaRol(this.value)" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+                <option value="ADMIN">ADMIN (Total)</option>
+                <option value="VENTAS">VENTAS / CAJA</option>
+                <option value="BODEGA">BODEGA (MIGO)</option>
+                <option value="CONTABILIDAD">CONTABILIDAD</option>
+                <option value="PERSONALIZADO">PERSONALIZADO</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-2">Módulos Permitidos</label>
+            <div id="usrModulosChecks" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs"></div>
+          </div>
+
+          <div class="flex justify-end">
+            <button id="btnGuardarUsuarioAcceso" type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition">+ Guardar Usuario</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Usuario</th>
+              <th class="px-4 py-3 text-left">Nombre</th>
+              <th class="px-4 py-3 text-left">Rol</th>
+              <th class="px-4 py-3 text-left">Módulos</th>
+              <th class="px-4 py-3 text-center">Estado</th>
+              <th class="px-4 py-3 text-center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaUsuariosAcceso" class="divide-y divide-slate-100 text-xs"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <!-- Modal URL /exec -->
@@ -1013,6 +1078,32 @@
     let cacheListasPrecios = [];
     let cachePreciosSku = [];
     let cacheGastos = [];
+    let cacheUsuariosAcceso = [];
+    const TODOS_LOS_MODULOS = [
+      { id: 'dashboard', label: 'Dashboard' },
+      { id: 'productos', label: 'Materiales' },
+      { id: 'compras', label: 'Compras' },
+      { id: 'migo', label: 'Recepción MIGO' },
+      { id: 'ventas', label: 'Ventas' },
+      { id: 'vendedores', label: 'Vendedores' },
+      { id: 'precios', label: 'Listas Precios' },
+      { id: 'gastos', label: 'Gastos' },
+      { id: 'cxc', label: 'CxC' },
+      { id: 'cxp', label: 'CxP' },
+      { id: 'resultados', label: 'Estado Resultados' },
+      { id: 'balance', label: 'Balanza' },
+      { id: 'accesos', label: 'Accesos' }
+    ];
+    const PLANTILLAS_ROL = {
+      ADMIN: TODOS_LOS_MODULOS.map(m => m.id),
+      VENTAS: ['dashboard', 'ventas', 'cxc'],
+      BODEGA: ['productos', 'compras', 'migo'],
+      CONTABILIDAD: ['dashboard', 'gastos', 'cxc', 'cxp', 'resultados', 'balance']
+    };
+    const DEFAULT_USUARIOS_ACCESO = [
+      { usuario: 'ADMIN', nombre: 'Administrador', rol: 'ADMIN', modulos_permitidos: TODOS_LOS_MODULOS.map(m => m.id).join(','), estado: 'ACTIVO' }
+    ];
+    let usuarioActivoCod = localStorage.getItem('erp_sv_usuario_activo') || 'ADMIN';
     const DEFAULT_LISTAS_PRECIOS = [
       { codigo: 'PUBLICO', nombre: 'Público General', descuento_pct: 0, descripcion: 'Precio base de lista', estado: 'ACTIVO' },
       { codigo: 'MAYORISTA', nombre: 'Mayorista', descuento_pct: 10, descripcion: 'Descuento estándar mayorista', estado: 'ACTIVO' },
@@ -1166,6 +1257,10 @@
     }
 
     function switchTab(tab) {
+      if (cacheUsuariosAcceso.length && !tienePermisoModulo(tab)) {
+        showToast('Tu usuario no tiene permiso para abrir este módulo.', '⚠️');
+        return;
+      }
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.tab-btn').forEach(el => {
         el.classList.remove('border-emerald-600', 'text-emerald-700');
@@ -1229,6 +1324,9 @@
       actualizarCorrelativoVenta(cacheFacturas);
       cacheGastos = d.gastos || [];
       renderGastos(cacheGastos);
+      cacheUsuariosAcceso = (Array.isArray(d.usuarios_acceso) && d.usuarios_acceso.length) ? d.usuarios_acceso : DEFAULT_USUARIOS_ACCESO;
+      renderUsuariosAcceso();
+      aplicarPermisosUsuarioActivo();
       renderMigo(cacheCompras, cacheDetalles);
       aplicarFiltroBalance();
       renderEstadoResultados();
@@ -1291,7 +1389,7 @@
         const res = await fetch(gasUrl, {
           method: 'POST', redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({ ...payload, usuario_activo: usuarioActivoCod })
         });
         const resp = await res.json();
         if (!resp.ok) throw new Error(resp.error);
@@ -1371,6 +1469,9 @@
       migoForzarLoteMap[idCompra] = activar;
       cacheGastos = d.gastos || [];
       renderGastos(cacheGastos);
+      cacheUsuariosAcceso = (Array.isArray(d.usuarios_acceso) && d.usuarios_acceso.length) ? d.usuarios_acceso : DEFAULT_USUARIOS_ACCESO;
+      renderUsuariosAcceso();
+      aplicarPermisosUsuarioActivo();
       renderMigo(cacheCompras, cacheDetalles);
     }
 
@@ -1410,6 +1511,9 @@
       showToast(`Costos asignados automáticamente sobre ${fmt(subtotalFactura)} (${totalUnidades} uds).`, '⚖️');
       cacheGastos = d.gastos || [];
       renderGastos(cacheGastos);
+      cacheUsuariosAcceso = (Array.isArray(d.usuarios_acceso) && d.usuarios_acceso.length) ? d.usuarios_acceso : DEFAULT_USUARIOS_ACCESO;
+      renderUsuariosAcceso();
+      aplicarPermisosUsuarioActivo();
       renderMigo(cacheCompras, cacheDetalles);
     }
 
@@ -1572,6 +1676,9 @@
       });
       cacheGastos = d.gastos || [];
       renderGastos(cacheGastos);
+      cacheUsuariosAcceso = (Array.isArray(d.usuarios_acceso) && d.usuarios_acceso.length) ? d.usuarios_acceso : DEFAULT_USUARIOS_ACCESO;
+      renderUsuariosAcceso();
+      aplicarPermisosUsuarioActivo();
       renderMigo(cacheCompras, cacheDetalles);
     }
 
@@ -3069,6 +3176,153 @@
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${String(g.condicion).toUpperCase() === 'CREDITO' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${g.condicion || 'CONTADO'}</span>
           </td>
         </tr>`).join('') : '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">Sin gastos registrados todavía.</td></tr>';
+    }
+
+
+    // -------------------------------------------------------------------------
+    // CONTROL DE ACCESO POR USUARIO (SIN CONTRASEÑA · SINCRONIZADO EN SHEETS)
+    // -------------------------------------------------------------------------
+    function renderChecksModulosForm(seleccionados = []) {
+      const box = document.getElementById('usrModulosChecks');
+      if (!box) return;
+      const setSel = new Set((seleccionados || []).map(x => String(x).trim().toLowerCase()));
+      box.innerHTML = TODOS_LOS_MODULOS.map(m => `
+        <label class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 cursor-pointer">
+          <input type="checkbox" name="usrMod" value="${m.id}" ${setSel.has(m.id) ? 'checked' : ''} class="rounded border-slate-300 text-emerald-600" />
+          <span>${m.label}</span>
+        </label>
+      `).join('');
+    }
+
+    function aplicarPlantillaRol(rol) {
+      const mods = PLANTILLAS_ROL[String(rol || '').toUpperCase()];
+      if (mods) renderChecksModulosForm(mods);
+    }
+
+    function obtenerUsuarioActualObj() {
+      const lista = (cacheUsuariosAcceso && cacheUsuariosAcceso.length) ? cacheUsuariosAcceso : DEFAULT_USUARIOS_ACCESO;
+      const activos = lista.filter(u => String(u.estado || 'ACTIVO').toUpperCase() !== 'BLOQUEADO');
+      return activos.find(u => String(u.usuario || '').trim().toUpperCase() === String(usuarioActivoCod || '').trim().toUpperCase())
+        || activos[0]
+        || DEFAULT_USUARIOS_ACCESO[0];
+    }
+
+    function tienePermisoModulo(tabId) {
+      const u = obtenerUsuarioActualObj();
+      if (!u || String(u.rol || '').toUpperCase() === 'ADMIN') return true;
+      const raw = String(u.modulos_permitidos || '').trim().toLowerCase();
+      if (!raw || raw === '*') return true;
+      const permitidos = raw.split(',').map(s => s.trim()).filter(Boolean);
+      return permitidos.includes(String(tabId).toLowerCase());
+    }
+
+    function aplicarPermisosUsuarioActivo() {
+      const u = obtenerUsuarioActualObj();
+      usuarioActivoCod = String(u.usuario || 'ADMIN').toUpperCase();
+      localStorage.setItem('erp_sv_usuario_activo', usuarioActivoCod);
+
+      const sel = document.getElementById('activeUserSelect');
+      if (sel) sel.value = usuarioActivoCod;
+
+      let primeraTabPermitida = null;
+      let tabActualPermitida = false;
+      const activeView = [...document.querySelectorAll('.tab-view')].find(el => !el.classList.contains('hidden'));
+      const activeTabId = activeView ? activeView.id.replace('view-', '') : 'dashboard';
+
+      TODOS_LOS_MODULOS.forEach(m => {
+        const btn = document.getElementById('tab-' + m.id);
+        const ok = tienePermisoModulo(m.id);
+        if (btn) btn.classList.toggle('hidden', !ok);
+        if (ok && !primeraTabPermitida) primeraTabPermitida = m.id;
+        if (m.id === activeTabId && ok) tabActualPermitida = true;
+      });
+
+      if (!tabActualPermitida && primeraTabPermitida) {
+        switchTab(primeraTabPermitida);
+      }
+    }
+
+    function cambiarUsuarioActivo(nuevoUsuario) {
+      usuarioActivoCod = String(nuevoUsuario || 'ADMIN').toUpperCase();
+      localStorage.setItem('erp_sv_usuario_activo', usuarioActivoCod);
+      aplicarPermisosUsuarioActivo();
+      showToast('Usuario activo: ' + usuarioActivoCod, '👤');
+    }
+
+    function renderUsuariosAcceso() {
+      const lista = (cacheUsuariosAcceso && cacheUsuariosAcceso.length) ? cacheUsuariosAcceso : DEFAULT_USUARIOS_ACCESO;
+      const activos = lista.filter(u => String(u.estado || 'ACTIVO').toUpperCase() !== 'BLOQUEADO');
+
+      const sel = document.getElementById('activeUserSelect');
+      if (sel) {
+        sel.innerHTML = activos.map(u => `<option value="${String(u.usuario).toUpperCase()}">${u.nombre || u.usuario} (${u.rol || 'USER'})</option>`).join('');
+      }
+
+      if (!document.getElementById('usrModulosChecks')?.children.length) {
+        renderChecksModulosForm(PLANTILLAS_ROL.ADMIN);
+      }
+
+      const tb = document.getElementById('tablaUsuariosAcceso');
+      if (!tb) return;
+      tb.innerHTML = lista.map(u => {
+        const est = String(u.estado || 'ACTIVO').toUpperCase();
+        const esBloq = est === 'BLOQUEADO';
+        return `<tr class="hover:bg-slate-50 ${esBloq ? 'opacity-60' : ''}">
+          <td class="px-4 py-2.5 font-mono font-semibold">${u.usuario}</td>
+          <td class="px-4 py-2.5">${u.nombre || '—'}</td>
+          <td class="px-4 py-2.5 font-semibold text-indigo-800">${u.rol || 'USER'}</td>
+          <td class="px-4 py-2.5 text-slate-600">${u.modulos_permitidos || '*'}</td>
+          <td class="px-4 py-2.5 text-center">
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${esBloq ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">${est}</span>
+          </td>
+          <td class="px-4 py-2.5 text-center whitespace-nowrap space-x-1">
+            <button type="button" onclick="editarUsuarioEnForm('${u.usuario}')" class="px-2 py-1 text-[11px] rounded bg-indigo-50 text-indigo-700 border border-indigo-200">✏️ Editar</button>
+            <button type="button" onclick="toggleEstadoUsuarioAcceso('${u.usuario}', '${esBloq ? 'ACTIVO' : 'BLOQUEADO'}')" class="px-2 py-1 text-[11px] rounded ${esBloq ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">${esBloq ? 'Activar' : 'Bloquear'}</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function editarUsuarioEnForm(usuario) {
+      const u = (cacheUsuariosAcceso || []).find(x => String(x.usuario).toUpperCase() === String(usuario).toUpperCase());
+      if (!u) return;
+      document.getElementById('usrCodigo').value = u.usuario;
+      document.getElementById('usrNombre').value = u.nombre || '';
+      document.getElementById('usrRol').value = u.rol || 'PERSONALIZADO';
+      const mods = String(u.modulos_permitidos || '').split(',').map(s => s.trim()).filter(Boolean);
+      renderChecksModulosForm(mods);
+      switchTab('accesos');
+    }
+
+    async function enviarUsuarioAcceso(e) {
+      e.preventDefault();
+      const checks = [...document.querySelectorAll('#usrModulosChecks input[name="usrMod"]:checked')].map(el => el.value);
+      const ok = await postGAS({
+        action: 'guardar_usuario_acceso',
+        data: {
+          usuario: document.getElementById('usrCodigo').value.trim().toUpperCase(),
+          nombre: document.getElementById('usrNombre').value.trim(),
+          rol: document.getElementById('usrRol').value,
+          modulos_permitidos: checks.join(','),
+          estado: 'ACTIVO'
+        }
+      }, document.getElementById('btnGuardarUsuarioAcceso'), '+ Guardar Usuario', (r) => `Usuario ${r.usuario} guardado.`);
+      if (ok) e.target.reset();
+    }
+
+    async function toggleEstadoUsuarioAcceso(usuario, nuevoEstado) {
+      const u = (cacheUsuariosAcceso || []).find(x => String(x.usuario).toUpperCase() === String(usuario).toUpperCase());
+      if (!u) return;
+      await postGAS({
+        action: 'guardar_usuario_acceso',
+        data: {
+          usuario: u.usuario,
+          nombre: u.nombre || u.usuario,
+          rol: u.rol || 'PERSONALIZADO',
+          modulos_permitidos: u.modulos_permitidos || '',
+          estado: nuevoEstado
+        }
+      }, null, null, () => `Usuario ${usuario} actualizado (${nuevoEstado}).`);
     }
 
     function updateKPIs(prods, facturas, cxc, cxp) {
