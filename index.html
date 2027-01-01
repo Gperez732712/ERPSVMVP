@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v18.1 (URL /exec Anclada · CxC/CxP Separados · Sync Optimizada)</title>
+  <title>ERP Modular Ágil SV — v18.2 (URL /exec Anclada · Cálculo Comisión al Vuelo · CxC/CxP Separados)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -19,7 +19,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v18.1 · URL /exec Anclada · Vendedores · DUI SV · CxC/CxP Separados</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v18.2 · Comisión al Vuelo · URL /exec Anclada · CxC/CxP Separados</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -1483,10 +1483,21 @@
       tbody.innerHTML = vendedores.length ? vendedores.map(v => {
         const estado = String(v.estado || 'ACTIVO').toUpperCase();
         const esBloqueado = estado === 'BLOQUEADO';
-        const ventasVnd = (facturas || []).filter(f => String(f.vendedor_codigo || '').trim() === String(v.codigo).trim());
-        const totalGrav = ventasVnd.reduce((a, f) => a + Number(f.total_gravado || 0), 0);
-        const totalCom = ventasVnd.reduce((a, f) => a + Number(f.comision_monto || 0), 0);
         const pct = Number(v.porcentaje_comision || 0);
+        const codVnd = String(v.codigo || '').trim().toUpperCase();
+        const nomVnd = String(v.nombre || '').trim().toUpperCase();
+        const ventasVnd = (facturas || []).filter(f => {
+          const fCod = String(f.vendedor_codigo || '').trim().toUpperCase();
+          const fNom = String(f.vendedor_nombre || '').trim().toUpperCase();
+          return (codVnd && fCod === codVnd) || (!fCod && nomVnd && fNom === nomVnd);
+        });
+        const totalGrav = ventasVnd.reduce((a, f) => a + Number(f.total_gravado || 0), 0);
+        const totalCom = ventasVnd.reduce((a, f) => {
+          const comGuardada = Number(f.comision_monto || 0);
+          if (comGuardada > 0) return a + comGuardada;
+          // Respaldo al vuelo para facturas antiguas sin COMISION_MONTO
+          return a + (Number(f.total_gravado || 0) * (pct / 100));
+        }, 0);
         const badgeEstado = esBloqueado
           ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-100 text-red-700">BLOQUEADO</span>'
           : '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">ACTIVO</span>';
