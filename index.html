@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v29.0 (Sync Anti-Caché + Visibilitychange · Accesos por Usuario · Gastos)</title>
+  <title>ERP Modular Ágil SV — v30.0 (Login Usuario + PIN al Ingresar · Sync Anti-Caché · Accesos)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -21,13 +21,13 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v29.0 · Sync Anti-Caché · Accesos · Tipo/Línea/Marca/Condición</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v30.0 · Login PIN · Sync Anti-Caché · Accesos · Gastos</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
-        <select id="activeUserSelect" onchange="cambiarUsuarioActivo(this.value)" title="Usuario activo" class="text-xs bg-slate-800 text-white border border-slate-700 px-2 py-1.5 rounded-lg focus:outline-none">
-          <option value="ADMIN">Admin (Todos)</option>
-        </select>
+        <span id="activeUserBadge" class="hidden sm:inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-emerald-300 border border-slate-700">Sin sesión</span>
+        <button type="button" onclick="abrirModalLogin(true)" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 py-1.5 rounded-lg transition">🔑 Cambiar</button>
+        <select id="activeUserSelect" class="hidden"><option value="ADMIN">ADMIN</option></select>
         <span id="connBadge" class="inline-flex items-center px-2 py-1 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
           Conectando...
         </span>
@@ -1000,7 +1000,7 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
         <h3 class="text-sm sm:text-base font-bold text-slate-900">Crear o Actualizar Usuario</h3>
         <form onsubmit="enviarUsuarioAcceso(event)" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
               <label class="block text-xs font-medium text-slate-700 mb-1">Usuario *</label>
               <input id="usrCodigo" type="text" required placeholder="BODEGA1" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono uppercase" />
@@ -1018,6 +1018,10 @@
                 <option value="CONTABILIDAD">CONTABILIDAD</option>
                 <option value="PERSONALIZADO">PERSONALIZADO</option>
               </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">PIN (4-6 dígitos)</label>
+              <input id="usrPin" type="password" inputmode="numeric" maxlength="6" placeholder="Ej: 1234" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono" />
             </div>
           </div>
 
@@ -1056,6 +1060,35 @@
       <div class="flex justify-between items-center"><h3 class="text-lg font-bold text-slate-900">URL Google Apps Script (/exec)</h3><button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600 text-xl">&times;</button></div>
       <input id="gasUrlInput" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono" />
       <div class="flex justify-end space-x-2"><button onclick="restaurarUrlDefecto()" class="px-3 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">Restaurar</button><button onclick="guardarGasUrl()" class="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg">Guardar</button></div>
+    </div>
+  </div>
+
+  <!-- Modal Obligatorio de Ingreso (Usuario + PIN) -->
+  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-5">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Ingreso al ERP</h3>
+          <p class="text-xs text-slate-500">Ingresa tu usuario y PIN para cargar permisos sincronizados.</p>
+        </div>
+      </div>
+
+      <form onsubmit="procesarLoginUsuarioPin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Usuario *</label>
+          <select id="loginUsuarioSelect" required class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm bg-white font-mono uppercase"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">PIN de Acceso *</label>
+          <input id="loginPinInput" type="password" inputmode="numeric" maxlength="6" required placeholder="••••" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono tracking-widest" />
+        </div>
+        <p id="loginErrorMsg" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" onclick="cargarDatosSheets(true)" class="text-xs text-slate-500 hover:text-slate-800 underline">↻ Sincronizar usuarios</button>
+          <button id="btnIngresarPin" type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition">Ingresar</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1103,7 +1136,9 @@
     const DEFAULT_USUARIOS_ACCESO = [
       { usuario: 'ADMIN', nombre: 'Administrador', rol: 'ADMIN', modulos_permitidos: TODOS_LOS_MODULOS.map(m => m.id).join(','), estado: 'ACTIVO' }
     ];
-    let usuarioActivoCod = localStorage.getItem('erp_sv_usuario_activo') || 'ADMIN';
+    let usuarioActivoCod = '';
+    let sesionAutenticada = false;
+    let pinVerificadoActual = '';
     const DEFAULT_LISTAS_PRECIOS = [
       { codigo: 'PUBLICO', nombre: 'Público General', descuento_pct: 0, descripcion: 'Precio base de lista', estado: 'ACTIVO' },
       { codigo: 'MAYORISTA', nombre: 'Mayorista', descuento_pct: 10, descripcion: 'Descuento estándar mayorista', estado: 'ACTIVO' },
@@ -1406,7 +1441,7 @@
         const res = await fetch(gasUrl, {
           method: 'POST', redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ ...payload, usuario_activo: usuarioActivoCod })
+          body: JSON.stringify({ ...payload, usuario_activo: usuarioActivoCod, pin_ingresado: pinVerificadoActual })
         });
         const resp = await res.json();
         if (!resp.ok) throw new Error(resp.error);
@@ -3219,27 +3254,96 @@
     function obtenerUsuarioActualObj() {
       const lista = (cacheUsuariosAcceso && cacheUsuariosAcceso.length) ? cacheUsuariosAcceso : DEFAULT_USUARIOS_ACCESO;
       const activos = lista.filter(u => String(u.estado || 'ACTIVO').toUpperCase() !== 'BLOQUEADO');
-      return activos.find(u => String(u.usuario || '').trim().toUpperCase() === String(usuarioActivoCod || '').trim().toUpperCase())
-        || activos[0]
-        || DEFAULT_USUARIOS_ACCESO[0];
+      return activos.find(u => String(u.usuario || '').trim().toUpperCase() === String(usuarioActivoCod || '').trim().toUpperCase()) || null;
     }
 
     function tienePermisoModulo(tabId) {
+      if (!sesionAutenticada) return false;
       const u = obtenerUsuarioActualObj();
-      if (!u || String(u.rol || '').toUpperCase() === 'ADMIN') return true;
+      if (!u) return false;
+      if (String(u.rol || '').toUpperCase() === 'ADMIN') return true;
       const raw = String(u.modulos_permitidos || '').trim().toLowerCase();
       if (!raw || raw === '*') return true;
       const permitidos = raw.split(',').map(s => s.trim()).filter(Boolean);
       return permitidos.includes(String(tabId).toLowerCase());
     }
 
-    function aplicarPermisosUsuarioActivo() {
-      const u = obtenerUsuarioActualObj();
-      usuarioActivoCod = String(u.usuario || 'ADMIN').toUpperCase();
-      localStorage.setItem('erp_sv_usuario_activo', usuarioActivoCod);
+    function abrirModalLogin(forzar = false) {
+      if (forzar) sesionAutenticada = false;
+      poblarSelectLogin();
+      const errEl = document.getElementById('loginErrorMsg');
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+      const pinEl = document.getElementById('loginPinInput');
+      if (pinEl) { pinEl.value = ''; setTimeout(() => pinEl.focus(), 100); }
+      const modal = document.getElementById('loginModal');
+      if (modal) modal.classList.remove('hidden');
+    }
 
-      const sel = document.getElementById('activeUserSelect');
-      if (sel) sel.value = usuarioActivoCod;
+    function poblarSelectLogin() {
+      const lista = (cacheUsuariosAcceso && cacheUsuariosAcceso.length) ? cacheUsuariosAcceso : DEFAULT_USUARIOS_ACCESO;
+      const activos = lista.filter(u => String(u.estado || 'ACTIVO').toUpperCase() !== 'BLOQUEADO');
+      const sel = document.getElementById('loginUsuarioSelect');
+      if (!sel) return;
+      const prev = localStorage.getItem('erp_sv_usuario_activo') || (activos[0] ? activos[0].usuario : 'ADMIN');
+      sel.innerHTML = activos.map(u => `<option value="${String(u.usuario).toUpperCase()}">${u.nombre || u.usuario} (${String(u.usuario).toUpperCase()} · ${u.rol || 'USER'})</option>`).join('');
+      if (activos.some(u => String(u.usuario).toUpperCase() === String(prev).toUpperCase())) sel.value = String(prev).toUpperCase();
+    }
+
+    async function procesarLoginUsuarioPin(e) {
+      e.preventDefault();
+      const usr = String(document.getElementById('loginUsuarioSelect').value || '').trim().toUpperCase();
+      const pin = String(document.getElementById('loginPinInput').value || '').trim();
+      const errEl = document.getElementById('loginErrorMsg');
+      const btn = document.getElementById('btnIngresarPin');
+      if (!usr || !pin) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Validando...';
+      if (errEl) errEl.classList.add('hidden');
+
+      try {
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'validar_pin', data: { usuario: usr, pin: pin } })
+        });
+        const resp = await res.json();
+        if (!resp.ok) throw new Error(resp.error || 'Usuario o PIN incorrecto.');
+
+        usuarioActivoCod = usr;
+        pinVerificadoActual = pin;
+        sesionAutenticada = true;
+        localStorage.setItem('erp_sv_usuario_activo', usr);
+
+        document.getElementById('loginModal').classList.add('hidden');
+        aplicarPermisosUsuarioActivo();
+        showToast('Bienvenido, ' + (resp.nombre || usr), '🔓');
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message || 'Usuario o PIN incorrecto.';
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ingresar';
+      }
+    }
+
+    function aplicarPermisosUsuarioActivo() {
+      const badge = document.getElementById('activeUserBadge');
+      if (!sesionAutenticada) {
+        if (badge) badge.textContent = 'Sin sesión';
+        abrirModalLogin(false);
+        return;
+      }
+      const u = obtenerUsuarioActualObj();
+      if (!u) {
+        sesionAutenticada = false;
+        abrirModalLogin(true);
+        return;
+      }
+      if (badge) badge.textContent = `${u.nombre || u.usuario} (${u.rol || 'USER'})`;
 
       let primeraTabPermitida = null;
       let tabActualPermitida = false;
@@ -3260,20 +3364,12 @@
     }
 
     function cambiarUsuarioActivo(nuevoUsuario) {
-      usuarioActivoCod = String(nuevoUsuario || 'ADMIN').toUpperCase();
-      localStorage.setItem('erp_sv_usuario_activo', usuarioActivoCod);
-      aplicarPermisosUsuarioActivo();
-      showToast('Usuario activo: ' + usuarioActivoCod, '👤');
+      abrirModalLogin(true);
     }
 
     function renderUsuariosAcceso() {
       const lista = (cacheUsuariosAcceso && cacheUsuariosAcceso.length) ? cacheUsuariosAcceso : DEFAULT_USUARIOS_ACCESO;
-      const activos = lista.filter(u => String(u.estado || 'ACTIVO').toUpperCase() !== 'BLOQUEADO');
-
-      const sel = document.getElementById('activeUserSelect');
-      if (sel) {
-        sel.innerHTML = activos.map(u => `<option value="${String(u.usuario).toUpperCase()}">${u.nombre || u.usuario} (${u.rol || 'USER'})</option>`).join('');
-      }
+      poblarSelectLogin();
 
       if (!document.getElementById('usrModulosChecks')?.children.length) {
         renderChecksModulosForm(PLANTILLAS_ROL.ADMIN);
@@ -3284,11 +3380,12 @@
       tb.innerHTML = lista.map(u => {
         const est = String(u.estado || 'ACTIVO').toUpperCase();
         const esBloq = est === 'BLOQUEADO';
+        const tienePin = Boolean(u.pin_hash || u.pin);
         return `<tr class="hover:bg-slate-50 ${esBloq ? 'opacity-60' : ''}">
           <td class="px-4 py-2.5 font-mono font-semibold">${u.usuario}</td>
           <td class="px-4 py-2.5">${u.nombre || '—'}</td>
           <td class="px-4 py-2.5 font-semibold text-indigo-800">${u.rol || 'USER'}</td>
-          <td class="px-4 py-2.5 text-slate-600">${u.modulos_permitidos || '*'}</td>
+          <td class="px-4 py-2.5 text-slate-600">${u.modulos_permitidos || '*'} <span class="ml-1 text-[10px] font-mono ${tienePin ? 'text-emerald-700' : 'text-amber-700'}">${tienePin ? '[PIN OK]' : '[SIN PIN]'}</span></td>
           <td class="px-4 py-2.5 text-center">
             <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${esBloq ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}">${est}</span>
           </td>
@@ -3306,6 +3403,7 @@
       document.getElementById('usrCodigo').value = u.usuario;
       document.getElementById('usrNombre').value = u.nombre || '';
       document.getElementById('usrRol').value = u.rol || 'PERSONALIZADO';
+      document.getElementById('usrPin').value = '';
       const mods = String(u.modulos_permitidos || '').split(',').map(s => s.trim()).filter(Boolean);
       renderChecksModulosForm(mods);
       switchTab('accesos');
@@ -3321,6 +3419,7 @@
           nombre: document.getElementById('usrNombre').value.trim(),
           rol: document.getElementById('usrRol').value,
           modulos_permitidos: checks.join(','),
+          pin: document.getElementById('usrPin').value.trim(),
           estado: 'ACTIVO'
         }
       }, document.getElementById('btnGuardarUsuarioAcceso'), '+ Guardar Usuario', (r) => `Usuario ${r.usuario} guardado.`);
