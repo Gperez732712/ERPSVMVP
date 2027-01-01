@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v17.0 (Sync Rápida, Caché Local y Timeout Anti-Bloqueo)</title>
+  <title>ERP Modular Ágil SV — v18.0 (Definitivo · CxC/CxP Separados · Sync Optimizada · Comprobante Carta)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -19,7 +19,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v17.0 · Sync Rápida · Vendedores · DUI SV · CxC/CxP Separados</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v18.0 · Sync Optimizada · Vendedores · DUI SV · CxC/CxP Separados</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -1180,7 +1180,7 @@
       // En compras MIGO se guarda como: "CCF-0000000153 (LOTE) | PROVEEDOR S.A. DE C.V."
       if (ref.includes('|')) {
         const parts = ref.split('|');
-        factura = parts[0].replace(/\s*\((LOTE|DETALLE)\)\s*$/i, '').trim();
+        factura = parts[0].replace('(LOTE)', '').replace('(DETALLE)', '').replace('(lote)', '').replace('(detalle)', '').trim();
         proveedor = parts.slice(1).join('|').trim() || '—';
         return { factura, proveedor };
       }
@@ -1566,5 +1566,4 @@
   <style>
     @page { size: letter portrait; margin: 0.35in; }
     * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
-    body { margin: 0; padding: 12px; color: #111; background: #fff; }
-    .no-print { margin-bottom: 12px; display: flex; gap: 
+    body { margin: 0; padding: 12px; color: #111; 
