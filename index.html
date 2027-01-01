@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v26.0 (SKU Correlativo MM+Cat/Lote · DUI 9 Dígitos · Gastos · Listas Precios)</title>
+  <title>ERP Modular Ágil SV — v27.0 (Jerarquía Tipo/Línea/Marca/Condición · SKU Auto MM · DUI 9 Dígitos · Gastos)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -21,7 +21,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v26.0 · SKU Auto MM · DUI 9 Dígitos · Gastos · Listas Precios</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v27.0 · Jerarquía Tipo/Línea/Marca/Condición · SKU Auto MM · Gastos</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -211,10 +211,10 @@
           <div><div class="flex items-center justify-between mb-1"><label class="block text-xs font-medium text-slate-700">SKU *</label><button type="button" onclick="asignarSkuAutoMaterial()" class="text-[10px] font-semibold text-emerald-700 hover:underline">↻ Auto</button></div><input id="pSku" type="text" required placeholder="MML0001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono uppercase" /></div>
           <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Nombre *</label><input id="pNombre" type="text" required oninput="asignarSkuAutoMaterial()" placeholder="Laptop Lenovo ThinkPad E14" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
           <div><label class="block text-xs font-medium text-slate-700 mb-1">Tipo</label><select id="pTipo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="BIEN">BIEN</option><option value="SERVICIO">SERVICIO</option></select></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Nivel 1</label><select id="pNivel1" onchange="asignarSkuAutoMaterial()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Nivel 2</label><select id="pNivel2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Nivel 3</label><select id="pNivel3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Nivel 4 (Marca)</label><select id="pNivel4" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Tipo</label><select id="pNivel1" onchange="asignarSkuAutoMaterial()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Línea</label><select id="pNivel2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Marca</label><select id="pNivel3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Condición</label><select id="pNivel4" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
           <div><label class="block text-xs font-medium text-slate-700 mb-1">Cantidad Inicial</label><input id="pCantidad" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
           <div><label class="block text-xs font-medium text-slate-700 mb-1">Costo Unit. ($)</label><input id="pCosto" type="number" step="0.01" min="0" value="0.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
           <div><label class="block text-xs font-medium text-slate-700 mb-1">Precio Venta ($)</label><input id="pPrecio" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
@@ -1029,10 +1029,10 @@
     let migoForzarLoteMap = {};
 
     const DEFAULT_JERARQUIA = {
-      nivel_1: ['Hardware (Equipo)', 'Componentes / Repuestos', 'Accesorios', 'Servicios'],
-      nivel_2: ['Laptop', 'Desktop', 'Monitores', 'Impresora', 'UPS', 'CPU', 'Fuentes', 'Cargadores', 'Cable de Datos', 'Tintas', 'Protector Electrico', 'Brazo para Monitores', 'Escanner de Barra', 'Memorias', 'Disco Duro', 'Cables', 'Mouse', 'Teclado', 'USB', 'Bocinas', 'Kit de Limpieza', 'Soporte Tecnico'],
-      nivel_3: ['Ejecutiva', 'Escritorio', 'Gaming', 'Generico', 'Estándar', 'Inalambrico', 'Alambrico', 'DDR3', 'DDR4', 'SSD SATA', 'M.2 SATA', 'NVME', 'Mantenimiento Preventivo', 'Mantenimiento Correctivo'],
-      nivel_4: ['LENOVO', 'HP', 'SMARTVITT', 'DELL', 'INTEL NUC', 'ASUS', 'GIGABITES', 'MSI', 'ACER', 'XIAOMI', 'SAMSUNG', 'DAHUA', 'TPLINK', 'Orbitec', 'Seisa', 'Centra', 'Omega', 'NKT', 'MACROTECH']
+      nivel_1: ['Hardware (Equipo)', 'Componentes / Repuestos', 'Accesorios', 'Servicios', 'Lote'],
+      nivel_2: ['Laptop', 'Desktop', 'Monitores', 'Impresora', 'UPS', 'CPU', 'Fuentes', 'Cargadores', 'Memorias', 'Disco Duro', 'Cables', 'Mouse', 'Teclado', 'Soporte Técnico'],
+      nivel_3: ['LENOVO', 'HP', 'DELL', 'ASUS', 'MSI', 'ACER', 'SAMSUNG', 'XIAOMI', 'GENÉRICO'],
+      nivel_4: ['Nuevo', 'Open Box', 'Reacondicionado', 'Usado']
     };
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -1116,8 +1116,21 @@
     }
 
     function getListaNivel(field) {
+      const aliasMap = {
+        nivel_1: ['nivel_1', 'tipo'],
+        nivel_2: ['nivel_2', 'linea', 'línea'],
+        nivel_3: ['nivel_3', 'marca'],
+        nivel_4: ['nivel_4', 'condicion', 'condición']
+      };
+      const keys = aliasMap[field] || [field];
       if (Array.isArray(cacheJerarquia) && cacheJerarquia.length) {
-        const vals = [...new Set(cacheJerarquia.map(r => String(r[field] || '').trim()).filter(Boolean))];
+        const vals = [...new Set(cacheJerarquia.map(r => {
+          for (const k of keys) {
+            const v = String(r[k] || '').trim();
+            if (v) return v;
+          }
+          return '';
+        }).filter(Boolean))];
         if (vals.length) return vals;
       }
       return DEFAULT_JERARQUIA[field] || [];
@@ -1451,10 +1464,10 @@
                   <div class="sm:col-span-2"><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Precio Venta</label><input id="mg-precio-${c.id}" type="number" step="0.01" min="0" placeholder="750.00" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" /></div>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 1</label><select id="mg-n1-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_1')}</select></div>
-                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 2</label><select id="mg-n2-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_2')}</select></div>
-                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 3</label><select id="mg-n3-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_3')}</select></div>
-                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Nivel 4 (Marca)</label><select id="mg-n4-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_4')}</select></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Tipo</label><select id="mg-n1-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_1')}</select></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Línea</label><select id="mg-n2-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_2')}</select></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Marca</label><select id="mg-n3-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_3')}</select></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">Condición</label><select id="mg-n4-${c.id}" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">${optionsHtml('nivel_4')}</select></div>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-end pt-1">
                   <div class="sm:col-span-3"><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Cantidad *</label><input id="mg-qty-${c.id}" type="number" step="0.01" min="0.01" value="1" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-xs" /></div>
