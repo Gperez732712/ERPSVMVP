@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v19.0 (Estado de Resultados · Balanza por Fecha/Mes · Exportar Facturación Excel)</title>
+  <title>ERP Modular Ágil SV — v21.0 (Dashboard Análisis de Ventas + Todos los Módulos)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; }
@@ -20,7 +21,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v19.0 · Estado de Resultados · Balanza Fecha/Mes · Excel Facturación</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v21.0 · Dashboard Análisis de Ventas · Facturación 19 Cols · Excel</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -57,12 +58,12 @@
       <span id="toastMsg">OK</span>
     </div>
 
-    <!-- 1. DASHBOARD -->
+    <!-- 1. DASHBOARD (ANÁLISIS DE VENTAS + KPIs + GRÁFICAS, FORMATO ACTUAL) -->
     <section id="view-dashboard" class="tab-view space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 class="text-xl font-bold text-slate-900">Resumen Ejecutivo</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Datos en vivo desde <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code> (v6.0).</p>
+          <h2 class="text-xl font-bold text-slate-900">Análisis de Ventas y Resumen Ejecutivo</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Datos en vivo desde <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code> (v8.2).</p>
         </div>
         <div class="flex items-center gap-3">
           <span id="lastSyncText" class="text-[11px] text-slate-400">Sin sincronizar</span>
@@ -70,6 +71,7 @@
         </div>
       </div>
 
+      <!-- KPIs Ejecutivos existentes -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         <div class="bg-white rounded-xl p-4 sm:p-5 border border-slate-200 shadow-sm">
           <p class="text-[11px] font-medium text-slate-500 uppercase">Valor Inventario</p>
@@ -93,6 +95,87 @@
         </div>
       </div>
 
+      <!-- Panel de Análisis de Ventas (inspirado en imagen adjunta, respetando formato actual) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Barra lateral de filtros: Categorías y Año -->
+        <aside class="lg:col-span-3 space-y-4">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Categorías</h3>
+              <button type="button" onclick="limpiarFiltrosDashboard()" class="text-[11px] text-emerald-700 hover:underline font-medium">Todas</button>
+            </div>
+            <div id="dashFiltroCategorias" class="space-y-1.5 max-h-56 overflow-y-auto text-xs text-slate-700">
+              <p class="text-slate-400 text-[11px]">Cargando categorías...</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Año</h3>
+            <div id="dashFiltroAnios" class="space-y-1.5 text-xs text-slate-700">
+              <p class="text-slate-400 text-[11px]">Cargando años...</p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Cuadrícula 2x3 de KPIs + Gráficas -->
+        <div class="lg:col-span-9 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- 1. Ventas Totales (Tendencia) -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500 text-center">Ventas Totales</p>
+              <p id="dashVentasTotales" class="text-2xl font-bold text-slate-900 text-center mt-1">$0.00</p>
+            </div>
+            <div class="h-32 mt-2 relative">
+              <canvas id="chartVentasTendencia"></canvas>
+            </div>
+          </div>
+
+          <!-- 2. Margen (Tendencia) -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-semibold text-slate-500 text-center">Margen Estimado</p>
+              <p id="dashMargenTotal" class="text-2xl font-bold text-emerald-700 text-center mt-1">$0.00</p>
+            </div>
+            <div class="h-32 mt-2 relative">
+              <canvas id="chartMargenTendencia"></canvas>
+            </div>
+          </div>
+
+          <!-- 3. Ventas por Trimestre -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+            <p class="text-xs font-semibold text-slate-500 text-center">Ventas por Trimestre</p>
+            <div class="h-40 mt-2 relative">
+              <canvas id="chartVentasTrimestre"></canvas>
+            </div>
+          </div>
+
+          <!-- 4. Top 3 Ventas -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+            <p class="text-xs font-semibold text-slate-500 text-center">Top 3 Ventas (SKU)</p>
+            <div class="h-40 mt-2 relative">
+              <canvas id="chartTop3Ventas"></canvas>
+            </div>
+          </div>
+
+          <!-- 5. Top 3 Margen -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+            <p class="text-xs font-semibold text-slate-500 text-center">Top 3 Margen (SKU)</p>
+            <div class="h-40 mt-2 relative">
+              <canvas id="chartTop3Margen"></canvas>
+            </div>
+          </div>
+
+          <!-- 6. Distribución por Categorías (Dona) -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between">
+            <p class="text-xs font-semibold text-slate-500 text-center">Categorías</p>
+            <div class="h-40 mt-2 relative">
+              <canvas id="chartCategorias"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Accesos rápidos existentes -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button onclick="switchTab('compras')" class="text-left bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl p-4 transition">
           <div class="font-semibold text-indigo-900 text-sm">🛒 Paso 1: Registrar Compra (Lote o Detalle + Días Crédito)</div>
@@ -329,7 +412,7 @@
         <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
             <h3 class="text-sm font-bold text-slate-800">Detalle de Facturación</h3>
-            <p class="text-[11px] text-slate-500">18 columnas con correlativo, vendedor, DUI, segmento, IVA y estado.</p>
+            <p class="text-[11px] text-slate-500">19 columnas: Ventas Brutas, Descuentos, Ventas Netas (sin IVA), IVA (13%) y Ventas Totales.</p>
           </div>
           <button type="button" onclick="exportarVentasExcel()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition whitespace-nowrap">
             📥 Descargar Excel (.xlsx)
@@ -349,10 +432,11 @@
               <th class="px-3 py-3 text-left whitespace-nowrap">Código / SKU</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">Descripción SKU</th>
               <th class="px-3 py-3 text-right whitespace-nowrap">Cant.</th>
-              <th class="px-3 py-3 text-right whitespace-nowrap">Venta Bruta</th>
-              <th class="px-3 py-3 text-right whitespace-nowrap">Descuento</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Ventas Brutas</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Descuentos</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Ventas Netas</th>
               <th class="px-3 py-3 text-right whitespace-nowrap">IVA (13%)</th>
-              <th class="px-3 py-3 text-right whitespace-nowrap">Venta Neta</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Ventas Totales</th>
               <th class="px-3 py-3 text-center whitespace-nowrap">Condición</th>
               <th class="px-3 py-3 text-right whitespace-nowrap">Días Crédito</th>
               <th class="px-3 py-3 text-center whitespace-nowrap">Estado</th>
@@ -838,6 +922,7 @@
       renderEstadoResultados();
       renderAuxiliares(d.cxc || [], d.cxp || []);
       updateKPIs(cacheProductos, d.facturas || [], d.cxc || [], d.cxp || []);
+      renderDashboardAnalytics();
     }
 
     async function cargarDatosSheets(manual = false) {
@@ -1859,6 +1944,7 @@
           <td class="px-3 py-2.5 whitespace-nowrap text-right font-semibold">${Number(v.cantidad || 0)}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono">${fmt(ventaBruta)}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-amber-700">${descuento > 0 ? '-' + fmt(descuento) : fmt(0)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono font-semibold text-indigo-800">${fmt(gravado)}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-slate-600">${fmt(iva)}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono font-bold text-slate-900">${fmt(ventaNeta)}</td>
           <td class="px-3 py-2.5 whitespace-nowrap text-center">${condicion}</td>
@@ -1868,7 +1954,7 @@
             <button type="button" onclick="imprimirReciboPDF(${idxOriginal})" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold rounded-md transition">🖨️ Imprimir / PDF</button>
           </td>
         </tr>`;
-      }).join('') || '<tr><td colspan="18" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
+      }).join('') || '<tr><td colspan="19" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
     }
     function renderBalance(lista) {
       let tD = 0, tH = 0;
@@ -2079,10 +2165,11 @@
           'Código / SKU': v.sku || '',
           'Descripción SKU': descSku,
           'Cantidad': Number(v.cantidad || 0),
-          'Venta Bruta ($)': ventaBruta,
-          'Descuento ($)': descuento,
+          'Ventas Brutas ($)': ventaBruta,
+          'Descuentos ($)': descuento,
+          'Ventas Netas ($)': gravado,
           'IVA 13% ($)': iva,
-          'Venta Neta ($)': ventaNeta,
+          'Ventas Totales ($)': ventaNeta,
           'Condición': condicion,
           'Días Crédito': diasCred,
           'Estado': v.estado || ''
@@ -2118,6 +2205,249 @@
       XLSX.utils.book_append_sheet(wb, ws, 'Balanza_Comprobacion');
       XLSX.writeFile(wb, `Balanza_Comprobacion_${new Date().toISOString().slice(0, 10)}.xlsx`);
       showToast('Balanza exportada a Excel.', '📥');
+    }
+
+
+    // -------------------------------------------------------------------------
+    // DASHBOARD ANÁLISIS DE VENTAS (FILTROS CATEGORÍA/AÑO + 6 GRÁFICAS CHART.JS)
+    // -------------------------------------------------------------------------
+    let dashCharts = {};
+    let dashCategoriasSel = new Set();
+    let dashAniosSel = new Set();
+
+    function destroyChart(key) {
+      if (dashCharts[key]) {
+        try { dashCharts[key].destroy(); } catch (e) {}
+        delete dashCharts[key];
+      }
+    }
+
+    function obtenerInfoProductoParaVenta(sku) {
+      const p = (cacheProductos || []).find(x => String(x.sku || '').trim() === String(sku || '').trim());
+      if (!p) return { nombre: sku || 'Sin SKU', categoria: 'Sin categoría', costo: 0 };
+      const cat = String(p.nivel_1 || p.nivel_2 || 'Sin categoría').trim() || 'Sin categoría';
+      return {
+        nombre: p.nombre || sku,
+        categoria: cat,
+        costo: Number(p.costo_promedio || 0)
+      };
+    }
+
+    function poblarFiltrosDashboard() {
+      const catSet = new Set();
+      const anioSet = new Set();
+
+      (cacheFacturas || []).forEach(v => {
+        const info = obtenerInfoProductoParaVenta(v.sku);
+        catSet.add(info.categoria);
+        if (v.fecha) {
+          const d = new Date(v.fecha);
+          if (!isNaN(d.getTime())) anioSet.add(String(d.getFullYear()));
+        }
+      });
+
+      const cats = [...catSet].sort();
+      const anios = [...anioSet].sort();
+
+      const catBox = document.getElementById('dashFiltroCategorias');
+      if (catBox) {
+        catBox.innerHTML = cats.length
+          ? cats.map(c => {
+              const checked = dashCategoriasSel.has(c) ? 'checked' : '';
+              return `<label class="flex items-center gap-2 cursor-pointer hover:text-slate-900">
+                <input type="checkbox" value="${c.replace(/"/g, '&quot;')}" ${checked} onchange="toggleFiltroCatDash(this)" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span class="truncate">${c}</span>
+              </label>`;
+            }).join('')
+          : '<p class="text-slate-400 text-[11px]">Sin categorías registradas.</p>';
+      }
+
+      const anioBox = document.getElementById('dashFiltroAnios');
+      if (anioBox) {
+        anioBox.innerHTML = anios.length
+          ? anios.map(a => {
+              const checked = dashAniosSel.has(a) ? 'checked' : '';
+              return `<label class="flex items-center gap-2 cursor-pointer hover:text-slate-900">
+                <input type="checkbox" value="${a}" ${checked} onchange="toggleFiltroAnioDash(this)" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span>${a}</span>
+              </label>`;
+            }).join('')
+          : '<p class="text-slate-400 text-[11px]">Sin años registrados.</p>';
+      }
+    }
+
+    function toggleFiltroCatDash(el) {
+      if (el.checked) dashCategoriasSel.add(el.value);
+      else dashCategoriasSel.delete(el.value);
+      renderDashboardAnalytics(false);
+    }
+
+    function toggleFiltroAnioDash(el) {
+      if (el.checked) dashAniosSel.add(el.value);
+      else dashAniosSel.delete(el.value);
+      renderDashboardAnalytics(false);
+    }
+
+    function limpiarFiltrosDashboard() {
+      dashCategoriasSel.clear();
+      dashAniosSel.clear();
+      renderDashboardAnalytics(true);
+    }
+
+    function renderDashboardAnalytics(repoblarFiltros = true) {
+      if (repoblarFiltros) poblarFiltrosDashboard();
+
+      const filtradas = (cacheFacturas || []).filter(v => {
+        const info = obtenerInfoProductoParaVenta(v.sku);
+        const passCat = dashCategoriasSel.size === 0 || dashCategoriasSel.has(info.categoria);
+        let anioStr = '';
+        if (v.fecha) {
+          const d = new Date(v.fecha);
+          if (!isNaN(d.getTime())) anioStr = String(d.getFullYear());
+        }
+        const passAnio = dashAniosSel.size === 0 || (anioStr && dashAniosSel.has(anioStr));
+        return passCat && passAnio;
+      });
+
+      let ventasTotales = 0;
+      let margenTotal = 0;
+      const ventasPorMes = {};
+      const margenPorMes = {};
+      const ventasPorTrim = { 'T1': 0, 'T2': 0, 'T3': 0, 'T4': 0 };
+      const porSkuVentas = {};
+      const porSkuMargen = {};
+      const porCategoria = {};
+
+      filtradas.forEach(v => {
+        const info = obtenerInfoProductoParaVenta(v.sku);
+        const qty = Number(v.cantidad || 0);
+        const gravado = Number(v.total_gravado || 0);
+        const total = Number(v.total_pagar || 0);
+        const costoLinea = info.costo * qty;
+        const margenLinea = gravado - costoLinea;
+
+        ventasTotales += total;
+        margenTotal += margenLinea;
+
+        const d = v.fecha ? new Date(v.fecha) : null;
+        if (d && !isNaN(d.getTime())) {
+          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          ventasPorMes[ym] = (ventasPorMes[ym] || 0) + total;
+          margenPorMes[ym] = (margenPorMes[ym] || 0) + margenLinea;
+          const q = 'T' + (Math.floor(d.getMonth() / 3) + 1);
+          ventasPorTrim[q] = (ventasPorTrim[q] || 0) + total;
+        }
+
+        const labelSku = info.nombre ? (info.nombre.length > 18 ? info.nombre.slice(0, 18) + '…' : info.nombre) : String(v.sku || 'SKU');
+        porSkuVentas[labelSku] = (porSkuVentas[labelSku] || 0) + total;
+        porSkuMargen[labelSku] = (porSkuMargen[labelSku] || 0) + margenLinea;
+        porCategoria[info.categoria] = (porCategoria[info.categoria] || 0) + total;
+      });
+
+      const vtEl = document.getElementById('dashVentasTotales');
+      const mgEl = document.getElementById('dashMargenTotal');
+      if (vtEl) vtEl.textContent = fmt(ventasTotales);
+      if (mgEl) mgEl.textContent = fmt(margenTotal);
+
+      if (typeof Chart === 'undefined') return;
+
+      const mesesOrd = Object.keys(ventasPorMes).sort();
+      const baseOpts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
+
+      // 1. Ventas Tendencia (línea)
+      destroyChart('ventasTend');
+      const c1 = document.getElementById('chartVentasTendencia');
+      if (c1) {
+        dashCharts.ventasTend = new Chart(c1, {
+          type: 'line',
+          data: {
+            labels: mesesOrd.length ? mesesOrd : ['Sin datos'],
+            datasets: [{ data: mesesOrd.length ? mesesOrd.map(m => Number(ventasPorMes[m].toFixed(2))) : [0], borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.08)', fill: true, tension: 0.35, pointRadius: 2 }]
+          },
+          options: { ...baseOpts, scales: { x: { display: false }, y: { beginAtZero: true, ticks: { font: { size: 9 } } } } }
+        });
+      }
+
+      // 2. Margen Tendencia (línea)
+      destroyChart('margenTend');
+      const c2 = document.getElementById('chartMargenTendencia');
+      if (c2) {
+        dashCharts.margenTend = new Chart(c2, {
+          type: 'line',
+          data: {
+            labels: mesesOrd.length ? mesesOrd : ['Sin datos'],
+            datasets: [{ data: mesesOrd.length ? mesesOrd.map(m => Number(margenPorMes[m].toFixed(2))) : [0], borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.1)', fill: true, tension: 0.35, pointRadius: 2 }]
+          },
+          options: { ...baseOpts, scales: { x: { display: false }, y: { beginAtZero: true, ticks: { font: { size: 9 } } } } }
+        });
+      }
+
+      // 3. Ventas por Trimestre (barras horizontales)
+      destroyChart('trim');
+      const c3 = document.getElementById('chartVentasTrimestre');
+      if (c3) {
+        const qLabels = ['T4', 'T3', 'T2', 'T1'];
+        dashCharts.trim = new Chart(c3, {
+          type: 'bar',
+          data: {
+            labels: qLabels,
+            datasets: [{ data: qLabels.map(q => Number((ventasPorTrim[q] || 0).toFixed(2))), backgroundColor: '#10b981', borderRadius: 4 }]
+          },
+          options: { ...baseOpts, indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { font: { size: 9 } } }, y: { ticks: { font: { size: 10 } } } } }
+        });
+      }
+
+      // 4. Top 3 Ventas (barras horizontales)
+      const top3V = Object.entries(porSkuVentas).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      destroyChart('top3V');
+      const c4 = document.getElementById('chartTop3Ventas');
+      if (c4) {
+        dashCharts.top3V = new Chart(c4, {
+          type: 'bar',
+          data: {
+            labels: top3V.length ? top3V.map(x => x[0]) : ['Sin datos'],
+            datasets: [{ data: top3V.length ? top3V.map(x => Number(x[1].toFixed(2))) : [0], backgroundColor: '#0f172a', borderRadius: 4 }]
+          },
+          options: { ...baseOpts, indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { font: { size: 9 } } }, y: { ticks: { font: { size: 9 } } } } }
+        });
+      }
+
+      // 5. Top 3 Margen (barras horizontales)
+      const top3M = Object.entries(porSkuMargen).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      destroyChart('top3M');
+      const c5 = document.getElementById('chartTop3Margen');
+      if (c5) {
+        dashCharts.top3M = new Chart(c5, {
+          type: 'bar',
+          data: {
+            labels: top3M.length ? top3M.map(x => x[0]) : ['Sin datos'],
+            datasets: [{ data: top3M.length ? top3M.map(x => Number(x[1].toFixed(2))) : [0], backgroundColor: '#d97706', borderRadius: 4 }]
+          },
+          options: { ...baseOpts, indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { font: { size: 9 } } }, y: { ticks: { font: { size: 9 } } } } }
+        });
+      }
+
+      // 6. Categorías (dona)
+      const catEntries = Object.entries(porCategoria).sort((a, b) => b[1] - a[1]);
+      destroyChart('cats');
+      const c6 = document.getElementById('chartCategorias');
+      if (c6) {
+        dashCharts.cats = new Chart(c6, {
+          type: 'doughnut',
+          data: {
+            labels: catEntries.length ? catEntries.map(x => x[0]) : ['Sin datos'],
+            datasets: [{
+              data: catEntries.length ? catEntries.map(x => Number(x[1].toFixed(2))) : [1],
+              backgroundColor: ['#059669', '#0f172a', '#d97706', '#6366f1', '#64748b', '#14b8a6']
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 9 } } } }
+          }
+        });
+      }
     }
 
     function updateKPIs(prods, facturas, cxc, cxp) {
