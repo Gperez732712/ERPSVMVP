@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v25.0 (Registro de Gastos · Listas de Precios · Descuentos Contables · Dashboard)</title>
+  <title>ERP Modular Ágil SV — v26.0 (SKU Correlativo MM+Cat/Lote · DUI 9 Dígitos · Gastos · Listas Precios)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -21,7 +21,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v25.0 · Gastos · Listas Precios · Descuentos · Dashboard</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v26.0 · SKU Auto MM · DUI 9 Dígitos · Gastos · Listas Precios</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -208,10 +208,10 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
         <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3">Alta Manual de Producto / Servicio</h3>
         <form onsubmit="enviarProductoManual(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">SKU *</label><input id="pSku" type="text" required placeholder="LAP-020" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Nombre *</label><input id="pNombre" type="text" required placeholder="Laptop Lenovo ThinkPad E14" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <div><div class="flex items-center justify-between mb-1"><label class="block text-xs font-medium text-slate-700">SKU *</label><button type="button" onclick="asignarSkuAutoMaterial()" class="text-[10px] font-semibold text-emerald-700 hover:underline">↻ Auto</button></div><input id="pSku" type="text" required placeholder="MML0001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono uppercase" /></div>
+          <div class="lg:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Nombre *</label><input id="pNombre" type="text" required oninput="asignarSkuAutoMaterial()" placeholder="Laptop Lenovo ThinkPad E14" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
           <div><label class="block text-xs font-medium text-slate-700 mb-1">Tipo</label><select id="pTipo" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="BIEN">BIEN</option><option value="SERVICIO">SERVICIO</option></select></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Nivel 1</label><select id="pNivel1" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Nivel 1</label><select id="pNivel1" onchange="asignarSkuAutoMaterial()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
           <div><label class="block text-xs font-medium text-slate-700 mb-1">Nivel 2</label><select id="pNivel2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
           <div><label class="block text-xs font-medium text-slate-700 mb-1">Nivel 3</label><select id="pNivel3" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
           <div><label class="block text-xs font-medium text-slate-700 mb-1">Nivel 4 (Marca)</label><select id="pNivel4" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select></div>
@@ -268,7 +268,7 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-          <div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">SKU</label><input id="itemSku" list="listaSkus" type="text" value="LT001" oninput="autocompletarNombreCompra()" placeholder="LT001" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" /></div>
+          <div class="sm:col-span-2"><div class="flex items-center justify-between mb-1"><label class="block text-xs font-medium text-slate-700">SKU</label><button type="button" onclick="asignarSkuAutoCompra()" class="text-[10px] font-semibold text-indigo-700 hover:underline">↻ Auto</button></div><input id="itemSku" list="listaSkus" type="text" value="MML0001" oninput="autocompletarNombreCompra()" placeholder="MML0001" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono uppercase" /></div>
           <div class="sm:col-span-4"><label class="block text-xs font-medium text-slate-700 mb-1">Descripción en Factura</label><input id="itemNombre" type="text" value="Lote de PC" placeholder="Lote de PC" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" /></div>
           <div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Cantidad</label><input id="itemQty" type="number" step="0.01" min="0.01" value="1" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" /></div>
           <div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-700 mb-1">Precio Unit. s/IVA ($)</label><input id="itemCosto" type="number" step="0.01" min="0.01" placeholder="1000.00" class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm" /></div>
@@ -1046,6 +1046,53 @@
     });
 
 
+
+    // -------------------------------------------------------------------------
+    // CORRELATIVO AUTOMÁTICO DE SKU (MM + 1ra letra Categoría/Lote + 0001)
+    // -------------------------------------------------------------------------
+    function normalizarLetraSku(texto, esLote = false) {
+      if (esLote) return 'L';
+      const limpio = String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z]/g, '').toUpperCase();
+      return limpio ? limpio[0] : 'G';
+    }
+
+    function generarSiguienteSkuCorrelativo(categoria, nombre = '', skusExtra = []) {
+      const esLote = /\blote\b/i.test(String(nombre || '')) || /^LT\d+/i.test(String(categoria || ''));
+      const letra = normalizarLetraSku(categoria, esLote);
+      const prefijo = 'MM' + letra;
+      const todos = [
+        ...(cacheProductos || []).map(p => String(p.sku || '').trim().toUpperCase()),
+        ...(skusExtra || []).map(s => String(s || '').trim().toUpperCase())
+      ];
+      let maxNum = 0;
+      const regex = new RegExp('^' + prefijo + '(\\d+)$');
+      todos.forEach(sku => {
+        const m = sku.match(regex);
+        if (m) {
+          const val = parseInt(m[1], 10);
+          if (val > maxNum) maxNum = val;
+        }
+      });
+      return prefijo + String(maxNum + 1).padStart(4, '0');
+    }
+
+    function asignarSkuAutoMaterial() {
+      const skuInput = document.getElementById('pSku');
+      if (!skuInput) return;
+      const cat = document.getElementById('pNivel1')?.value || document.getElementById('pNivel2')?.value || 'G';
+      const nombre = document.getElementById('pNombre')?.value || '';
+      skuInput.value = generarSiguienteSkuCorrelativo(cat, nombre);
+    }
+
+    function asignarSkuAutoCompra() {
+      const skuInput = document.getElementById('itemSku');
+      if (!skuInput) return;
+      const nombre = document.getElementById('itemNombre')?.value || '';
+      const esLote = tipoCompraActual === 'LOTE' || /\blote\b/i.test(nombre);
+      const extra = (carritoCompra || []).map(x => x.sku);
+      skuInput.value = generarSiguienteSkuCorrelativo(esLote ? 'Lote' : 'General', nombre, extra);
+    }
+
     function formatearDuiInput(input) {
       let digits = input.value.replace(/\D/g, '').slice(0, 9);
       input.value = digits.length > 8 ? digits.slice(0, 8) + '-' + digits.slice(8) : digits;
@@ -1054,15 +1101,8 @@
     function validarDuiElSalvador(dui) {
       const clean = String(dui || '').trim();
       if (!clean) return true; // Opcional si no se ingresa
-      if (!/^\d{8}-\d$/.test(clean)) return false;
-      const digits = clean.replace('-', '');
-      let sum = 0;
-      for (let i = 0; i < 8; i++) {
-        sum += parseInt(digits[i], 10) * (9 - i);
-      }
-      const mod = sum % 10;
-      const check = mod === 0 ? 0 : 10 - mod;
-      return check === parseInt(digits[8], 10);
+      const digits = clean.replace(/\D/g, '');
+      return digits.length === 9;
     }
 
     function toggleDiasCreditoCompra() {
@@ -1095,8 +1135,8 @@
         bLote.className = 'px-3 py-1.5 rounded-md bg-white text-indigo-700 shadow-sm transition';
         bDet.className = 'px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
         info.classList.remove('hidden');
-        document.getElementById('itemSku').value = 'LT001';
         document.getElementById('itemNombre').value = 'Lote de PC';
+        asignarSkuAutoCompra();
       } else {
         bDet.className = 'px-3 py-1.5 rounded-md bg-white text-emerald-700 shadow-sm transition';
         bLote.className = 'px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
@@ -1168,6 +1208,8 @@
       if (d.jerarquia) poblarSelectsJerarquia(d.jerarquia);
       renderListasPrecios();
       renderProductos(cacheProductos);
+      if (document.getElementById('pSku') && !document.getElementById('pSku').value) asignarSkuAutoMaterial();
+      if (document.getElementById('itemSku') && (!document.getElementById('itemSku').value || document.getElementById('itemSku').value === 'LT001')) asignarSkuAutoCompra();
       renderTerceros(cacheTerceros);
       renderVendedores(cacheVendedores, cacheFacturas);
       renderVentas(cacheFacturas);
@@ -1261,7 +1303,7 @@
       const costo = Number(document.getElementById('itemCosto').value);
       if (!sku || qty <= 0 || costo <= 0) return showToast('Completa SKU, cantidad y precio unitario válidos', '⚠️');
       carritoCompra.push({ sku, nombre, cantidad: qty, costo_unitario: costo, subtotal: Number((qty * costo).toFixed(2)) });
-      if (tipoCompraActual === 'DETALLE') { document.getElementById('itemSku').value = ''; document.getElementById('itemNombre').value = ''; }
+      if (tipoCompraActual === 'DETALLE') { document.getElementById('itemNombre').value = ''; asignarSkuAutoCompra(); } else { asignarSkuAutoCompra(); }
       document.getElementById('itemQty').value = 1; document.getElementById('itemCosto').value = '';
       renderCarrito();
     }
@@ -2060,7 +2102,7 @@
       e.preventDefault();
       const duiVal = document.getElementById('vDui').value.trim();
       if (duiVal && !validarDuiElSalvador(duiVal)) {
-        showToast('DUI inválido. Formato de El Salvador: 00000000-0 (dígito verificador válido).', '⚠️');
+        showToast('DUI inválido. Debe contener exactamente 9 dígitos numéricos.', '⚠️');
         document.getElementById('vDui').focus();
         return;
       }
