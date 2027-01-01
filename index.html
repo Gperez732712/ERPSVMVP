@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v18.0 (Definitivo · CxC/CxP Separados · Sync Optimizada · Comprobante Carta)</title>
+  <title>ERP Modular Ágil SV — v18.1 (URL /exec Anclada · CxC/CxP Separados · Sync Optimizada)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -19,7 +19,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v18.0 · Sync Optimizada · Vendedores · DUI SV · CxC/CxP Separados</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v18.1 · URL /exec Anclada · Vendedores · DUI SV · CxC/CxP Separados</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -555,7 +555,8 @@
 
   <script>
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzcEGkryAHfCTDGlvOf5mvOfng0mINAn5o2AfDoTmMVuFK_m64fNPp8oaDCIaeGwe-f/exec';
-    let gasUrl = localStorage.getItem('erp_sv_gas_url') || DEFAULT_GAS_URL;
+    let gasUrl = DEFAULT_GAS_URL;
+    localStorage.setItem('erp_sv_gas_url', DEFAULT_GAS_URL);
     const fmt = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     let cacheProductos = [];
@@ -1566,4 +1567,4 @@
   <style>
     @page { size: letter portrait; margin: 0.35in; }
     * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
-    body { margin: 0; padding: 12px; color: #111; 
+    body { margin: 0; padding: 12px; color
