@@ -1567,4 +1567,193 @@
   <style>
     @page { size: letter portrait; margin: 0.35in; }
     * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
-    body { margin: 0; padding: 12px; color
+    body { margin: 0; padding: 12px; color: #111; background: #fff; }
+    .no-print { margin-bottom: 12px; display: flex; gap: 10px; justify-content: flex-end; max-width: 7.8in; margin-left: auto; margin-right: auto; }
+    .btn { padding: 8px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .btn-print { background: #0f172a; color: #fff; }
+    .btn-close { background: #e2e8f0; color: #0f172a; }
+    .recibo { width: 100%; max-width: 7.8in; min-height: 10.1in; margin: 0 auto; border: 2px solid #1e293b; padding: 24px 28px; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid; }
+    .header { text-align: center; border-bottom: 2px solid #1e293b; padding-bottom: 8px; margin-bottom: 10px; }
+    .brand { font-size: 24px; font-weight: 900; letter-spacing: 1px; margin: 0; color: #0f172a; }
+    .subbrand { font-size: 13px; font-weight: 700; margin: 2px 0; }
+    .addr { font-size: 11px; color: #334155; margin: 2px 0; }
+    .title-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
+    .doc-title { font-size: 16px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; }
+    .doc-num { font-size: 13px; font-weight: 700; color: #b91c1c; border: 1.5px solid #b91c1c; padding: 3px 10px; border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11.5px; }
+    th, td { border: 1px solid #334155; padding: 6px 8px; }
+    th { background: #f1f5f9; text-align: center; font-weight: 700; text-transform: uppercase; font-size: 10.5px; }
+    .info-table td { border: 1px solid #64748b; }
+    .label { font-weight: 700; font-size: 10.5px; color: #1e293b; width: 13%; background: #f8fafc; }
+    .right { text-align: right; }
+    .center { text-align: center; }
+    .garantia { font-size: 10px; color: #1e293b; line-height: 1.4; }
+    .firma-box { margin-top: 32px; text-align: center; font-size: 10.5px; font-weight: 700; }
+    .firma-line { width: 220px; border-top: 1px solid #0f172a; margin: 0 auto 4px; }
+    @media print {
+      .no-print { display: none !important; }
+      body { padding: 0; margin: 0; }
+      .recibo { border: 2px solid #000; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir / Guardar como PDF (Carta)</button>
+    <button class="btn btn-close" onclick="window.close()">Cerrar</button>
+  </div>
+  <div class="recibo">
+    <div class="header">
+      <p class="brand">M&amp;M</p>
+      <p class="subbrand">M&amp;M COMPUTER</p>
+      <p class="addr">SAN SALVADOR, SAN SALVADOR</p>
+      <p class="addr">CENTRO COMERCIAL LAS PULGAS LOCAL #32-33 PASILLO #4 &nbsp;·&nbsp; Teléfono: 6171-4079</p>
+    </div>
+
+    <div class="title-row">
+      <span class="doc-title">COMPROBANTE DE COMPRA</span>
+      <span class="doc-num">N° ${docMostrar}</span>
+    </div>
+
+    <table class="info-table">
+      <tr>
+        <td class="label">CLIENTE</td>
+        <td style="width:37%">${v.cliente || ''}</td>
+        <td class="label">VENDEDOR</td>
+        <td style="width:22%">${vndNombre}</td>
+        <td class="label">FECHA:</td>
+        <td style="width:15%">${fechaStr}</td>
+      </tr>
+      <tr>
+        <td class="label">DUI:</td>
+        <td colspan="5">${duiCli}</td>
+      </tr>
+    </table>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:12%">CANTIDAD</th>
+          <th style="width:16%">UNIDA (P.U.)</th>
+          <th style="width:54%">DETALLE Y ESPECIFICACIONES</th>
+          <th style="width:18%">TOTAL</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="height: 360px; vertical-align: top;">
+          <td class="center" style="font-size:13px; font-weight:700;">${qty}</td>
+          <td class="right">${fmt(precioUnit)}</td>
+          <td><strong>${v.sku}</strong> — ${descSku}</td>
+          <td class="right" style="font-weight:700;">${fmt(totalNeta)}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table>
+      <tr>
+        <td class="label center" style="width:14%">TIENDA</td>
+        <td class="center" style="width:8%;">&nbsp;</td>
+        <td class="label center" style="width:14%">ENVIO</td>
+        <td class="center" style="width:8%;">&#9744;</td>
+        <td class="label center" style="width:18%">REPARTIDOR</td>
+        <td style="width:38%"></td>
+      </tr>
+      <tr>
+        <td class="label center">PAGO:</td>
+        <td colspan="5" style="font-weight:700;">${pagoTxt}</td>
+      </tr>
+      <tr>
+        <td colspan="4" class="garantia" style="height: 75px; vertical-align: top;">
+          <strong>GARANTIA</strong>
+        </td>
+        <td class="label center" style="font-size:13px;">TOTAL</td>
+        <td class="right" style="font-size:16px; font-weight:900;">${fmt(totalNeta)}</td>
+      </tr>
+    </table>
+
+    <div class="firma-box">
+      <div class="firma-line"></div>
+      FIRMA CLIENTE
+    </div>
+  </div>
+</body>
+</html>`);
+      win.document.close();
+      setTimeout(() => { win.focus(); }, 200);
+    }
+
+    function renderVentas(lista) {
+      document.getElementById('tablaVentas').innerHTML = [...lista].map((v, idxOriginal) => ({ v, idxOriginal })).reverse().map(({ v, idxOriginal }) => {
+        const prod = cacheProductos.find(p => String(p.sku).trim() === String(v.sku).trim());
+        const descSku = prod ? prod.nombre : '—';
+        const segNombre = v.segmento_precio || 'PUBLICO';
+        const segBadge = `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-50 text-indigo-700 border border-indigo-100">${segNombre}</span>`;
+        const docMostrar = obtenerCorrelativoMostrar(v, idxOriginal);
+        const fechaStr = formatearSoloFecha(v.fecha);
+        const horaStr = formatearSoloHora(v.fecha);
+        const vndNombre = v.vendedor_nombre || v.vendedor_codigo || '—';
+
+        const gravado = Number(v.total_gravado || 0);
+        const iva = Number(v.total_iva || 0);
+        const ventaNeta = Number(v.total_pagar || 0);
+        const descPct = DESC_SEGMENTO[String(segNombre).toUpperCase()] || 0;
+        let ventaBruta = v.venta_bruta !== undefined && v.venta_bruta !== '' ? Number(v.venta_bruta) : 0;
+        let descuento = v.descuento_monto !== undefined && v.descuento_monto !== '' ? Number(v.descuento_monto) : 0;
+        if (ventaBruta === 0 && gravado > 0) {
+          ventaBruta = descPct > 0 ? Number((gravado / (1 - descPct / 100)).toFixed(2)) : gravado;
+          descuento = Number((ventaBruta - gravado).toFixed(2));
+        }
+
+        const condicion = v.condicion || 'CONTADO';
+        const diasCred = condicion === 'CREDITO' ? Number(v.dias_credito || 30) : 0;
+        const estadoBadge = String(v.estado).toUpperCase() === 'PENDIENTE'
+          ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">PENDIENTE</span>'
+          : '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">PAGADO</span>';
+
+        return `<tr class="hover:bg-slate-50 text-xs">
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fechaStr}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-500 font-mono">${horaStr}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-indigo-900">${docMostrar}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-700">${vndNombre}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap font-medium text-slate-900">${v.cliente}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-600">${v.dui || '—'}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap">${segBadge}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-slate-800">${v.sku}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${descSku}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-semibold">${Number(v.cantidad || 0)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono">${fmt(ventaBruta)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-amber-700">${descuento > 0 ? '-' + fmt(descuento) : fmt(0)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-slate-600">${fmt(iva)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono font-bold text-slate-900">${fmt(ventaNeta)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-center">${condicion}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-right">${diasCred}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-center">${estadoBadge}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-center">
+            <button type="button" onclick="imprimirReciboPDF(${idxOriginal})" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold rounded-md transition">🖨️ Imprimir / PDF</button>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="18" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
+    }
+    function renderBalance(lista) {
+      let tD = 0, tH = 0;
+      document.getElementById('tablaBalance').innerHTML = lista.map(r => {
+        const d = Number(r.debe || 0), h = Number(r.haber || 0); tD += d; tH += h;
+        return `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-mono text-xs">${r.codigo}</td><td class="px-4 py-2.5 font-medium">${r.nombre}</td><td class="px-4 py-2.5 text-right">${fmt(d)}</td><td class="px-4 py-2.5 text-right">${fmt(h)}</td><td class="px-4 py-2.5 text-right font-semibold">${fmt(d - h)}</td></tr>`;
+      }).join('') || '<tr><td colspan="5" class="px-4 py-5 text-center text-slate-400">Sin movimientos.</td></tr>';
+      document.getElementById('footDebe').textContent = fmt(tD);
+      document.getElementById('footHaber').textContent = fmt(tH);
+      document.getElementById('footDiff').textContent = fmt(tD - tH);
+    }
+    function updateKPIs(prods, facturas, cxc, cxp) {
+      const inv = prods.filter(p => p.tipo_item === 'BIEN').reduce((a, p) => a + (Number(p.stock_actual || 0) * Number(p.costo_promedio || 0)), 0);
+      const sCxC = cxc.reduce((a, r) => a + (Number(r.debe || 0) - Number(r.haber || 0)), 0);
+      const sCxP = cxp.reduce((a, r) => a + (Number(r.haber || 0) - Number(r.debe || 0)), 0);
+      const ventas = facturas.reduce((a, v) => a + Number(v.total_pagar || 0), 0);
+      document.getElementById('kpiInventario').textContent = fmt(inv);
+      document.getElementById('kpiCxC').textContent = fmt(sCxC);
+      document.getElementById('kpiCxP').textContent = fmt(sCxP);
+      document.getElementById('kpiVentas').textContent = fmt(ventas);
+    }
+  </script>
+</body>
+</html>
