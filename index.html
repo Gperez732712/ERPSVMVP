@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v18.2 (URL /exec Anclada · Cálculo Comisión al Vuelo · CxC/CxP Separados)</title>
+  <title>ERP Modular Ágil SV — v19.0 (Estado de Resultados · Balanza por Fecha/Mes · Exportar Facturación Excel)</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; }
@@ -19,7 +20,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v18.2 · Comisión al Vuelo · URL /exec Anclada · CxC/CxP Separados</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v19.0 · Estado de Resultados · Balanza Fecha/Mes · Excel Facturación</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -45,6 +46,7 @@
       <button onclick="switchTab('vendedores')" id="tab-vendedores" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">👔 Vendedores</button>
       <button onclick="switchTab('cxc')" id="tab-cxc" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💰 CxC (Cobrar)</button>
       <button onclick="switchTab('cxp')" id="tab-cxp" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📤 CxP (Pagar)</button>
+      <button onclick="switchTab('resultados')" id="tab-resultados" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📈 Estado de Resultados</button>
       <button onclick="switchTab('balance')" id="tab-balance" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">⚖️ Balanza</button>
     </div>
   </nav>
@@ -323,7 +325,17 @@
         </form>
       </div>
 
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Detalle de Facturación</h3>
+            <p class="text-[11px] text-slate-500">18 columnas con correlativo, vendedor, DUI, segmento, IVA y estado.</p>
+          </div>
+          <button type="button" onclick="exportarVentasExcel()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition whitespace-nowrap">
+            📥 Descargar Excel (.xlsx)
+          </button>
+        </div>
+        <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 text-sm">
           <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
             <tr>
@@ -349,6 +361,7 @@
           </thead>
           <tbody id="tablaVentas" class="divide-y divide-slate-100"></tbody>
         </table>
+        </div>
       </div>
     </section>
 
@@ -531,14 +544,119 @@
       </div>
     </section>
 
-    <!-- 7. BALANZA -->
+    <!-- 6C. ESTADO DE RESULTADOS (POR RANGO DE FECHA O MES) -->
+    <section id="view-resultados" class="tab-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Estado de Resultados</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Ingresos (cuenta 5xxx) menos Costos y Gastos (cuenta 4xxx) filtrado por mes o rango de fechas.</p>
+        </div>
+        <button type="button" onclick="exportarResultadosExcel()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition whitespace-nowrap">
+          📥 Exportar Excel
+        </button>
+      </div>
+
+      <!-- Filtros Estado de Resultados -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-3">
+          <label class="block text-xs font-medium text-slate-700 mb-1">Filtrar por Mes</label>
+          <input id="erMes" type="month" onchange="alCambiarMesER()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block text-xs font-medium text-slate-700 mb-1">Desde</label>
+          <input id="erDesde" type="date" onchange="limpiarMesER()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block text-xs font-medium text-slate-700 mb-1">Hasta</label>
+          <input id="erHasta" type="date" onchange="limpiarMesER()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+        </div>
+        <div class="sm:col-span-3 flex gap-2">
+          <button type="button" onclick="renderEstadoResultados()" class="flex-1 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">🔍 Consultar</button>
+          <button type="button" onclick="limpiarFiltrosER()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition">Limpiar</button>
+        </div>
+      </div>
+
+      <!-- Resumen KPIs Estado de Resultados -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-emerald-800">Total Ingresos</p>
+            <p class="text-[11px] text-emerald-700">Cuentas de resultado 5xxx</p>
+          </div>
+          <span id="erTotalIngresos" class="text-xl font-bold text-emerald-900 font-mono">$0.00</span>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-amber-800">Costos y Gastos</p>
+            <p class="text-[11px] text-amber-700">Cuentas de resultado 4xxx</p>
+          </div>
+          <span id="erTotalCostos" class="text-xl font-bold text-amber-900 font-mono">$0.00</span>
+        </div>
+        <div id="erCardUtilidad" class="bg-slate-900 text-white border border-slate-800 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-300">Utilidad / Pérdida Neta</p>
+            <p id="erPeriodoLabel" class="text-[11px] text-slate-400">Todo el período</p>
+          </div>
+          <span id="erUtilidadNeta" class="text-xl font-bold text-emerald-400 font-mono">$0.00</span>
+        </div>
+      </div>
+
+      <!-- Tabla Estado de Resultados -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+            <tr>
+              <th class="px-4 py-3 text-left">Código</th>
+              <th class="px-4 py-3 text-left">Rubro / Cuenta</th>
+              <th class="px-4 py-3 text-center">Grupo</th>
+              <th class="px-4 py-3 text-right">Monto ($)</th>
+            </tr>
+          </thead>
+          <tbody id="tablaResultados" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. BALANZA DE COMPROBACIÓN (POR RANGO DE FECHA O MES) -->
     <section id="view-balance" class="tab-view hidden space-y-6">
-      <div class="flex justify-between items-center"><h2 class="text-xl font-bold text-slate-900">Balanza de Comprobación</h2><div id="badgeCuadre" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✓ Cuadrada</div></div>
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Balanza de Comprobación</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Consulta de movimientos contables acumulados, por mes o por rango de fechas.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div id="badgeCuadre" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✓ Cuadrada</div>
+          <button type="button" onclick="exportarBalanzaExcel()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition whitespace-nowrap">
+            📥 Exportar Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Filtros Balanza -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-3">
+          <label class="block text-xs font-medium text-slate-700 mb-1">Filtrar por Mes</label>
+          <input id="balMes" type="month" onchange="alCambiarMesBal()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block text-xs font-medium text-slate-700 mb-1">Desde</label>
+          <input id="balDesde" type="date" onchange="limpiarMesBal()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+        </div>
+        <div class="sm:col-span-3">
+          <label class="block text-xs font-medium text-slate-700 mb-1">Hasta</label>
+          <input id="balHasta" type="date" onchange="limpiarMesBal()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+        </div>
+        <div class="sm:col-span-3 flex gap-2">
+          <button type="button" onclick="aplicarFiltroBalance()" class="flex-1 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">🔍 Consultar</button>
+          <button type="button" onclick="limpiarFiltrosBal()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition">Limpiar</button>
+        </div>
+      </div>
+
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
         <table class="min-w-full divide-y divide-slate-200 text-sm">
           <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold"><tr><th class="px-4 py-3 text-left">Código</th><th class="px-4 py-3 text-left">Cuenta</th><th class="px-4 py-3 text-right">Debe</th><th class="px-4 py-3 text-right">Haber</th><th class="px-4 py-3 text-right">Saldo</th></tr></thead>
           <tbody id="tablaBalance" class="divide-y divide-slate-100"></tbody>
-          <tfoot class="bg-slate-900 text-white font-semibold"><tr><td colspan="2" class="px-4 py-3">TOTALES</td><td id="footDebe" class="px-4 py-3 text-right">$0.00</td><td id="footHaber" class="px-4 py-3 text-right">$0.00</td><td id="footDiff" class="px-4 py-3 text-right text-emerald-400">$0.00</td></tr></tfoot>
+          <tfoot class="bg-slate-900 text-white font-semibold"><tr><td colspan="2" class="px-4 py-3">TOTALES <span id="balPeriodoLabel" class="text-[11px] font-normal text-slate-300 ml-2">(Todo el período)</span></td><td id="footDebe" class="px-4 py-3 text-right">$0.00</td><td id="footHaber" class="px-4 py-3 text-right">$0.00</td><td id="footDiff" class="px-4 py-3 text-right text-emerald-400">$0.00</td></tr></tfoot>
         </table>
       </div>
     </section>
@@ -567,6 +685,10 @@
     let cacheJerarquia = null;
     let cacheCompras = [];
     let cacheDetalles = [];
+    let cachePartidas = [];
+    let cacheBalanceBase = [];
+    let ultimasFilasResultados = [];
+    let ultimasFilasBalanza = [];
 
     const DESC_SEGMENTO = { PUBLICO: 0, MAYORISTA: 10, DISTRIBUIDOR: 15, ESPECIAL: 20 };
     let carritoCompra = [];
@@ -703,6 +825,8 @@
       siguienteCorrelativoServidor = d.siguiente_correlativo || '';
       cacheCompras = d.compras || [];
       cacheDetalles = d.compras_detalle || [];
+      cachePartidas = d.partidas || [];
+      cacheBalanceBase = d.balance || [];
       if (d.jerarquia) poblarSelectsJerarquia(d.jerarquia);
       renderProductos(cacheProductos);
       renderTerceros(cacheTerceros);
@@ -710,7 +834,8 @@
       renderVentas(cacheFacturas);
       actualizarCorrelativoVenta(cacheFacturas);
       renderMigo(cacheCompras, cacheDetalles);
-      renderBalance(d.balance || []);
+      aplicarFiltroBalance();
+      renderEstadoResultados();
       renderAuxiliares(d.cxc || [], d.cxp || []);
       updateKPIs(cacheProductos, d.facturas || [], d.cxc || [], d.cxp || []);
     }
@@ -1755,6 +1880,246 @@
       document.getElementById('footHaber').textContent = fmt(tH);
       document.getElementById('footDiff').textContent = fmt(tD - tH);
     }
+
+    // -------------------------------------------------------------------------
+    // FILTROS DE FECHA/MES: ESTADO DE RESULTADOS, BALANZA Y EXPORTACIÓN EXCEL
+    // -------------------------------------------------------------------------
+    function obtenerRangoFechas(mesId, desdeId, hastaId) {
+      const mes = (document.getElementById(mesId)?.value || '').trim();
+      const desde = (document.getElementById(desdeId)?.value || '').trim();
+      const hasta = (document.getElementById(hastaId)?.value || '').trim();
+      let start = null, end = null, label = 'Todo el período';
+
+      if (mes && /^\d{4}-\d{2}$/.test(mes)) {
+        const [y, m] = mes.split('-').map(Number);
+        start = new Date(y, m - 1, 1, 0, 0, 0, 0);
+        end = new Date(y, m, 0, 23, 59, 59, 999);
+        label = 'Mes: ' + mes;
+      } else {
+        if (desde) {
+          const [y, m, d] = desde.split('-').map(Number);
+          start = new Date(y, m - 1, d, 0, 0, 0, 0);
+        }
+        if (hasta) {
+          const [y, m, d] = hasta.split('-').map(Number);
+          end = new Date(y, m - 1, d, 23, 59, 59, 999);
+        }
+        if (desde && hasta) label = `${desde} al ${hasta}`;
+        else if (desde) label = `Desde ${desde}`;
+        else if (hasta) label = `Hasta ${hasta}`;
+      }
+      return { start, end, label };
+    }
+
+    function filtrarPartidasPorRango(partidas, start, end) {
+      if (!start && !end) return partidas || [];
+      return (partidas || []).filter(p => {
+        if (!p.fecha) return false;
+        const f = new Date(p.fecha);
+        if (isNaN(f.getTime())) return false;
+        if (start && f < start) return false;
+        if (end && f > end) return false;
+        return true;
+      });
+    }
+
+    function agruparPartidasPorCuenta(partidas) {
+      const map = {};
+      (partidas || []).forEach(p => {
+        const cod = String(p.cuenta_codigo || '').trim();
+        if (!cod) return;
+        if (!map[cod]) map[cod] = { codigo: cod, nombre: p.cuenta_nombre || '', debe: 0, haber: 0 };
+        map[cod].debe += Number(p.debe || 0);
+        map[cod].haber += Number(p.haber || 0);
+      });
+      return Object.values(map).sort((a, b) => a.codigo.localeCompare(b.codigo));
+    }
+
+    function alCambiarMesER() {
+      if (document.getElementById('erMes').value) {
+        document.getElementById('erDesde').value = '';
+        document.getElementById('erHasta').value = '';
+      }
+      renderEstadoResultados();
+    }
+    function limpiarMesER() { document.getElementById('erMes').value = ''; }
+    function limpiarFiltrosER() {
+      document.getElementById('erMes').value = '';
+      document.getElementById('erDesde').value = '';
+      document.getElementById('erHasta').value = '';
+      renderEstadoResultados();
+    }
+
+    function alCambiarMesBal() {
+      if (document.getElementById('balMes').value) {
+        document.getElementById('balDesde').value = '';
+        document.getElementById('balHasta').value = '';
+      }
+      aplicarFiltroBalance();
+    }
+    function limpiarMesBal() { document.getElementById('balMes').value = ''; }
+    function limpiarFiltrosBal() {
+      document.getElementById('balMes').value = '';
+      document.getElementById('balDesde').value = '';
+      document.getElementById('balHasta').value = '';
+      aplicarFiltroBalance();
+    }
+
+    function aplicarFiltroBalance() {
+      const { start, end, label } = obtenerRangoFechas('balMes', 'balDesde', 'balHasta');
+      const lblEl = document.getElementById('balPeriodoLabel');
+      if (lblEl) lblEl.textContent = '(' + label + ')';
+      let lista = [];
+      if (cachePartidas && cachePartidas.length > 0) {
+        lista = agruparPartidasPorCuenta(filtrarPartidasPorRango(cachePartidas, start, end));
+      } else {
+        lista = cacheBalanceBase || [];
+      }
+      ultimasFilasBalanza = lista;
+      renderBalance(lista);
+      const tD = lista.reduce((a, r) => a + Number(r.debe || 0), 0);
+      const tH = lista.reduce((a, r) => a + Number(r.haber || 0), 0);
+      const diff = Math.abs(tD - tH);
+      const badge = document.getElementById('badgeCuadre');
+      if (badge) {
+        if (diff < 0.01) {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+          badge.textContent = '✓ Cuadrada';
+        } else {
+          badge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700';
+          badge.textContent = '⚠ Descuadre: ' + fmt(diff);
+        }
+      }
+    }
+
+    function renderEstadoResultados() {
+      const { start, end, label } = obtenerRangoFechas('erMes', 'erDesde', 'erHasta');
+      const lblEl = document.getElementById('erPeriodoLabel');
+      if (lblEl) lblEl.textContent = label;
+
+      const partidasFiltradas = filtrarPartidasPorRango(cachePartidas, start, end);
+      const cuentas = agruparPartidasPorCuenta(partidasFiltradas);
+
+      const ingresos = cuentas.filter(c => c.codigo.startsWith('5'));
+      const costosGastos = cuentas.filter(c => c.codigo.startsWith('4'));
+
+      const totalIngresos = ingresos.reduce((a, c) => a + (c.haber - c.debe), 0);
+      const totalCostos = costosGastos.reduce((a, c) => a + (c.debe - c.haber), 0);
+      const utilidad = totalIngresos - totalCostos;
+
+      document.getElementById('erTotalIngresos').textContent = fmt(totalIngresos);
+      document.getElementById('erTotalCostos').textContent = fmt(totalCostos);
+      const utilEl = document.getElementById('erUtilidadNeta');
+      utilEl.textContent = fmt(utilidad);
+      utilEl.className = utilidad >= 0
+        ? 'text-xl font-bold text-emerald-400 font-mono'
+        : 'text-xl font-bold text-red-400 font-mono';
+
+      const filas = [];
+      ingresos.forEach(c => filas.push({ codigo: c.codigo, nombre: c.nombre, grupo: 'INGRESO', monto: Number((c.haber - c.debe).toFixed(2)) }));
+      costosGastos.forEach(c => filas.push({ codigo: c.codigo, nombre: c.nombre, grupo: 'COSTO / GASTO', monto: Number((c.debe - c.haber).toFixed(2)) }));
+      ultimasFilasResultados = filas;
+
+      const tbody = document.getElementById('tablaResultados');
+      if (!filas.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Sin movimientos de ingresos, costos o gastos para el período seleccionado.</td></tr>';
+        return;
+      }
+
+      const rowsHtml = filas.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5 font-mono text-xs">${r.codigo}</td>
+          <td class="px-4 py-2.5 font-medium">${r.nombre}</td>
+          <td class="px-4 py-2.5 text-center">
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${r.grupo === 'INGRESO' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${r.grupo}</span>
+          </td>
+          <td class="px-4 py-2.5 text-right font-mono font-semibold ${r.grupo === 'INGRESO' ? 'text-emerald-700' : 'text-amber-700'}">${fmt(r.monto)}</td>
+        </tr>`).join('');
+
+      tbody.innerHTML = rowsHtml + `
+        <tr class="bg-slate-900 text-white font-bold">
+          <td colspan="3" class="px-4 py-3 text-right uppercase text-xs tracking-wide">Utilidad / (Pérdida) del Período (${label})</td>
+          <td class="px-4 py-3 text-right font-mono ${utilidad >= 0 ? 'text-emerald-400' : 'text-red-400'}">${fmt(utilidad)}</td>
+        </tr>`;
+    }
+
+    function exportarVentasExcel() {
+      if (!cacheFacturas || !cacheFacturas.length) {
+        showToast('No hay facturas registradas para exportar.', '⚠️');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        showToast('La librería de Excel no cargó. Verifica tu conexión a internet.', '❌');
+        return;
+      }
+      const filas = cacheFacturas.map((v, idxOriginal) => {
+        const prod = cacheProductos.find(p => String(p.sku).trim() === String(v.sku).trim());
+        const descSku = prod ? prod.nombre : '';
+        const segNombre = v.segmento_precio || 'PUBLICO';
+        const gravado = Number(v.total_gravado || 0);
+        const iva = Number(v.total_iva || 0);
+        const ventaNeta = Number(v.total_pagar || 0);
+        const descPct = DESC_SEGMENTO[String(segNombre).toUpperCase()] || 0;
+        let ventaBruta = v.venta_bruta !== undefined && v.venta_bruta !== '' ? Number(v.venta_bruta) : 0;
+        let descuento = v.descuento_monto !== undefined && v.descuento_monto !== '' ? Number(v.descuento_monto) : 0;
+        if (ventaBruta === 0 && gravado > 0) {
+          ventaBruta = descPct > 0 ? Number((gravado / (1 - descPct / 100)).toFixed(2)) : gravado;
+          descuento = Number((ventaBruta - gravado).toFixed(2));
+        }
+        const condicion = v.condicion || 'CONTADO';
+        const diasCred = condicion === 'CREDITO' ? Number(v.dias_credito || 30) : 0;
+        return {
+          'Fecha creación': formatearSoloFecha(v.fecha),
+          'Hora': formatearSoloHora(v.fecha),
+          'Correlativo Factura': obtenerCorrelativoMostrar(v, idxOriginal),
+          'Vendedor': v.vendedor_nombre || v.vendedor_codigo || '',
+          'Cliente': v.cliente || '',
+          'DUI': v.dui || '',
+          'Segmento': segNombre,
+          'Código / SKU': v.sku || '',
+          'Descripción SKU': descSku,
+          'Cantidad': Number(v.cantidad || 0),
+          'Venta Bruta ($)': ventaBruta,
+          'Descuento ($)': descuento,
+          'IVA 13% ($)': iva,
+          'Venta Neta ($)': ventaNeta,
+          'Condición': condicion,
+          'Días Crédito': diasCred,
+          'Estado': v.estado || ''
+        };
+      });
+      const ws = XLSX.utils.json_to_sheet(filas);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Detalle_Facturacion');
+      const fechaHoy = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `Detalle_Facturacion_${fechaHoy}.xlsx`);
+      showToast('Archivo Excel descargado correctamente.', '📥');
+    }
+
+    function exportarResultadosExcel() {
+      if (!ultimasFilasResultados.length) return showToast('No hay datos en el Estado de Resultados para exportar.', '⚠️');
+      if (typeof XLSX === 'undefined') return showToast('La librería de Excel no cargó.', '❌');
+      const ws = XLSX.utils.json_to_sheet(ultimasFilasResultados.map(r => ({
+        'Código': r.codigo, 'Cuenta': r.nombre, 'Grupo': r.grupo, 'Monto ($)': r.monto
+      })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Estado_Resultados');
+      XLSX.writeFile(wb, `Estado_Resultados_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('Estado de Resultados exportado a Excel.', '📥');
+    }
+
+    function exportarBalanzaExcel() {
+      if (!ultimasFilasBalanza.length) return showToast('No hay datos en la Balanza para exportar.', '⚠️');
+      if (typeof XLSX === 'undefined') return showToast('La librería de Excel no cargó.', '❌');
+      const ws = XLSX.utils.json_to_sheet(ultimasFilasBalanza.map(r => ({
+        'Código': r.codigo, 'Cuenta': r.nombre, 'Debe ($)': Number(r.debe || 0), 'Haber ($)': Number(r.haber || 0), 'Saldo ($)': Number((Number(r.debe || 0) - Number(r.haber || 0)).toFixed(2))
+      })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Balanza_Comprobacion');
+      XLSX.writeFile(wb, `Balanza_Comprobacion_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('Balanza exportada a Excel.', '📥');
+    }
+
     function updateKPIs(prods, facturas, cxc, cxp) {
       const inv = prods.filter(p => p.tipo_item === 'BIEN').reduce((a, p) => a + (Number(p.stock_actual || 0) * Number(p.costo_promedio || 0)), 0);
       const sCxC = cxc.reduce((a, r) => a + (Number(r.debe || 0) - Number(r.haber || 0)), 0);
