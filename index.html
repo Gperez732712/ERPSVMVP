@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v28.0 (Control de Acceso por Usuario · Jerarquía Tipo/Línea/Marca/Condición · Gastos)</title>
+  <title>ERP Modular Ágil SV — v29.0 (Sync Anti-Caché + Visibilitychange · Accesos por Usuario · Gastos)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -21,7 +21,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v28.0 · Acceso por Usuario · Tipo/Línea/Marca/Condición · Gastos</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v29.0 · Sync Anti-Caché · Accesos · Tipo/Línea/Marca/Condición</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -1134,6 +1134,21 @@
       if (_cFechaDoc && !_cFechaDoc.value) _cFechaDoc.value = new Date().toISOString().slice(0, 10);
       poblarSelectsJerarquia([]);
       cargarDatosSheets();
+
+      // Sincronización automática al volver a la pestaña (PC) o desbloquear/volver a la app (celular)
+      const AUTO_SYNC_COOLDOWN_MS = 45000;
+      const syncSiExpiro = () => {
+        if (document.visibilityState === 'hidden') return;
+        const ahora = Date.now();
+        const ultimo = window.__erpLastSyncTs || 0;
+        if (ahora - ultimo >= AUTO_SYNC_COOLDOWN_MS) {
+          cargarDatosSheets(false);
+        }
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') syncSiExpiro();
+      });
+      window.addEventListener('focus', syncSiExpiro);
     });
 
 
@@ -1358,6 +1373,7 @@
       try {
         const res = await fetch(gasUrl + (gasUrl.includes('?') ? '&' : '?') + '_t=' + Date.now(), {
           method: 'GET',
+          cache: 'no-store',
           redirect: 'follow',
           signal: controller.signal
         });
@@ -1366,6 +1382,7 @@
         const d = await res.json();
         aplicarDatosAlDashboard(d);
         try { localStorage.setItem('erp_sv_last_data', JSON.stringify(d)); } catch (e) {}
+        window.__erpLastSyncTs = Date.now();
         const hora = new Date().toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         if (syncTxt) syncTxt.textContent = 'Actualizado: ' + hora;
         setBadge('Conectado v' + (d.version || '?'), true);
