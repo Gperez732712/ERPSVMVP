@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v23.1 (CxC y CxP: Warning 'Vencida' · Días Vencidos · Alerta Día Hábil)</title>
+  <title>ERP Modular Ágil SV — v25.0 (Registro de Gastos · Listas de Precios · Descuentos Contables · Dashboard)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -21,7 +21,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">v23.1 · CxC/CxP Warning Vencida · Días Vencidos · Dashboard</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v25.0 · Gastos · Listas Precios · Descuentos · Dashboard</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -45,6 +45,8 @@
       </button>
       <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🧾 Ventas</button>
       <button onclick="switchTab('vendedores')" id="tab-vendedores" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">👔 Vendedores</button>
+      <button onclick="switchTab('precios')" id="tab-precios" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🏷️ Listas Precios</button>
+      <button onclick="switchTab('gastos')" id="tab-gastos" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💸 Gastos</button>
       <button onclick="switchTab('cxc')" id="tab-cxc" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💰 CxC (Cobrar)</button>
       <button onclick="switchTab('cxp')" id="tab-cxp" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📤 CxP (Pagar)</button>
       <button onclick="switchTab('resultados')" id="tab-resultados" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📈 Estado de Resultados</button>
@@ -388,7 +390,7 @@
           <!-- Descripción en vivo del SKU seleccionado -->
           <div id="vSkuInfo" class="hidden lg:col-span-12 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-700 flex flex-wrap justify-between items-center gap-2">
             <span><strong id="vSkuNombre">—</strong> · Stock disponible: <strong id="vSkuStock">0</strong></span>
-            <span class="font-mono text-slate-500">Precio base: <strong id="vSkuPrecioBase">$0.00</strong></span>
+            <span class="font-mono text-slate-600">Precio base: <strong id="vSkuPrecioBase">$0.00</strong> · Bruto: <strong id="vCalcBruto">$0.00</strong> · Desc.: <strong id="vCalcDesc" class="text-amber-700">$0.00</strong></span>
           </div>
 
           <div class="lg:col-span-3">
@@ -504,6 +506,220 @@
             </tr>
           </thead>
           <tbody id="tablaVendedores" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5.6 ADMINISTRACIÓN DE LISTAS DE PRECIOS Y DESCUENTOS -->
+    <section id="view-precios" class="tab-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Administración de Listas de Precios y Descuentos</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Configura listas por segmento (% descuento general) o asigna un <strong>precio de venta directo</strong> y/o <strong>descuento adicional</strong> por SKU.</p>
+        </div>
+        <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium">↻ Actualizar</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Form 1: Listas / Segmentos -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">1. Listas de Precios / Segmentos</h3>
+          <form onsubmit="enviarListaPrecio(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Código *</label>
+              <input id="lpCodigo" type="text" required placeholder="VIP" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono uppercase" />
+            </div>
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Nombre *</label>
+              <input id="lpNombre" type="text" required placeholder="Cliente VIP" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-medium text-slate-700 mb-1">% Desc.</label>
+              <input id="lpDesc" type="number" step="0.01" min="0" max="100" value="0" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            </div>
+            <div class="sm:col-span-8">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Descripción / Notas</label>
+              <input id="lpNotas" type="text" placeholder="Ej: Descuento por volumen" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            </div>
+            <div class="sm:col-span-4">
+              <button id="btnGuardarListaPrecio" type="submit" class="w-full px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition">+ Guardar Lista</button>
+            </div>
+          </form>
+
+          <div class="border border-slate-200 rounded-lg overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-slate-600 uppercase font-semibold">
+                <tr>
+                  <th class="px-3 py-2 text-left">Código</th>
+                  <th class="px-3 py-2 text-left">Nombre</th>
+                  <th class="px-3 py-2 text-right">% Desc.</th>
+                  <th class="px-3 py-2 text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="tablaListasPrecios" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Form 2: Reglas por SKU (Precio Directo / Descuento Adicional) -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">2. Precio Directo o Descuento Adicional por SKU</h3>
+          <form onsubmit="enviarPrecioSku(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Lista / Segmento *</label>
+              <select id="psLista" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></select>
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-medium text-slate-700 mb-1">SKU *</label>
+              <input id="psSku" list="listaSkus" type="text" required placeholder="MM0001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Precio Directo ($)</label>
+              <input id="psPrecioDirecto" type="number" step="0.01" min="0" placeholder="Opcional" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-medium text-slate-700 mb-1">% Desc. Adicional</label>
+              <input id="psDescAdic" type="number" step="0.01" min="0" max="100" value="0" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-medium text-slate-700 mb-1">Notas</label>
+              <input id="psNotas" type="text" placeholder="Promo / Liquidación" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            </div>
+            <div class="sm:col-span-4">
+              <button id="btnGuardarPrecioSku" type="submit" class="w-full px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition">+ Guardar Regla</button>
+            </div>
+          </form>
+
+          <div class="border border-slate-200 rounded-lg overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 text-slate-600 uppercase font-semibold">
+                <tr>
+                  <th class="px-3 py-2 text-left">Lista</th>
+                  <th class="px-3 py-2 text-left">SKU</th>
+                  <th class="px-3 py-2 text-right">Precio Directo</th>
+                  <th class="px-3 py-2 text-right">% Desc. Adic.</th>
+                  <th class="px-3 py-2 text-center">Quitar</th>
+                </tr>
+              </thead>
+              <tbody id="tablaPreciosSku" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5.7 MÓDULO DE REGISTRO DE GASTOS -->
+    <section id="view-gastos" class="tab-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Registro de Gastos Operativos</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Contabiliza gastos con IVA crédito fiscal (13%) o sin IVA, a contado (Caja/Banco) o crédito (CxP 210101), impactando Balanza y Estado de Resultados.</p>
+        </div>
+        <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium">↻ Actualizar</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex justify-between items-center shadow-sm">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-500">Total Gastos Gravados</p>
+            <p class="text-[11px] text-slate-400">Cuentas 42xx</p>
+          </div>
+          <span id="gstTotalGravado" class="text-lg font-bold text-slate-900 font-mono">$0.00</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex justify-between items-center shadow-sm">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-500">IVA Crédito Fiscal</p>
+            <p class="text-[11px] text-slate-400">Cuenta 110301</p>
+          </div>
+          <span id="gstTotalIva" class="text-lg font-bold text-indigo-700 font-mono">$0.00</span>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex justify-between items-center shadow-sm">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-amber-800">Total Gastos (c/IVA)</p>
+            <p class="text-[11px] text-amber-700">Contado / CxP</p>
+          </div>
+          <span id="gstTotalGeneral" class="text-lg font-bold text-amber-900 font-mono">$0.00</span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3">Registrar Nuevo Gasto</h3>
+        <form onsubmit="enviarGasto(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Fecha Doc. *</label>
+            <input id="gFecha" type="date" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+          </div>
+          <div class="lg:col-span-3">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Proveedor / Beneficiario *</label>
+            <input id="gProveedor" list="listaProveedores" type="text" required placeholder="AES CAESS / ANDA / Alquiler" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">N° Doc / CCF *</label>
+            <input id="gReferencia" type="text" required placeholder="CCF-000120" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono" />
+          </div>
+          <div class="lg:col-span-3">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Categoría de Gasto</label>
+            <select id="gCategoria" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="420101|Gastos de Administración">420101 — Gastos de Administración</option>
+              <option value="420102|Alquileres y Locales">420102 — Alquileres y Locales</option>
+              <option value="420103|Servicios Básicos (Luz/Agua/Int.)">420103 — Servicios Básicos (Luz/Agua/Int.)</option>
+              <option value="420104|Gastos de Venta y Publicidad">420104 — Gastos de Venta y Publicidad</option>
+              <option value="420105|Transporte y Combustible">420105 — Transporte y Combustible</option>
+              <option value="420106|Mantenimiento y Reparaciones">420106 — Mantenimiento y Reparaciones</option>
+              <option value="420199|Otros Gastos Operativos">420199 — Otros Gastos Operativos</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Monto Gravado ($) *</label>
+            <input id="gMonto" type="number" step="0.01" min="0.01" required placeholder="100.00" oninput="recalcularPreviewGasto()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono" />
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Tratamiento IVA</label>
+            <select id="gAplicaIva" onchange="recalcularPreviewGasto()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="SI">IVA 13% (Crédito Fiscal)</option>
+              <option value="NO">Sin IVA (Exento / Recibo)</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Condición</label>
+            <select id="gCondicion" onchange="toggleDiasCreditoGasto()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+              <option value="CONTADO">CONTADO (Caja/Banco)</option>
+              <option value="CREDITO">CRÉDITO (CxP)</option>
+            </select>
+          </div>
+          <div id="wrapDiasGasto" class="lg:col-span-2 hidden">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Días Crédito</label>
+            <input id="gDiasCredito" type="number" min="0" value="30" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div class="lg:col-span-4">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Descripción / Concepto</label>
+            <input id="gDescripcion" type="text" placeholder="Pago factura mensual / combustible" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <div class="lg:col-span-2 flex items-center text-xs font-mono text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+            <span>Total: <strong id="gPreviewTotal" class="text-slate-900">$0.00</strong></span>
+          </div>
+          <div class="lg:col-span-12 flex justify-end">
+            <button id="btnGuardarGasto" type="submit" class="w-full sm:w-auto px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">✓ Registrar y Contabilizar Gasto</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+            <tr>
+              <th class="px-3 py-3 text-left whitespace-nowrap">ID</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Fecha Doc.</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Proveedor</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Referencia</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">Categoría</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Gravado</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">IVA (13%)</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">Total</th>
+              <th class="px-3 py-3 text-center whitespace-nowrap">Condición</th>
+            </tr>
+          </thead>
+          <tbody id="tablaGastos" class="divide-y divide-slate-100 text-xs"></tbody>
         </table>
       </div>
     </section>
@@ -677,27 +893,34 @@
       </div>
 
       <!-- Resumen KPIs Estado de Resultados -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex justify-between items-center">
           <div>
-            <p class="text-[11px] font-bold uppercase text-emerald-800">Total Ingresos</p>
-            <p class="text-[11px] text-emerald-700">Cuentas de resultado 5xxx</p>
+            <p class="text-[11px] font-bold uppercase text-emerald-800">Ingresos Brutos</p>
+            <p class="text-[11px] text-emerald-700">Cuentas 5xxx</p>
           </div>
-          <span id="erTotalIngresos" class="text-xl font-bold text-emerald-900 font-mono">$0.00</span>
+          <span id="erTotalIngresos" class="text-lg font-bold text-emerald-900 font-mono">$0.00</span>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-rose-800">(-) Descuentos</p>
+            <p class="text-[11px] text-rose-700">Cuenta 510102</p>
+          </div>
+          <span id="erTotalDescuentos" class="text-lg font-bold text-rose-900 font-mono">$0.00</span>
         </div>
         <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex justify-between items-center">
           <div>
             <p class="text-[11px] font-bold uppercase text-amber-800">Costos y Gastos</p>
-            <p class="text-[11px] text-amber-700">Cuentas de resultado 4xxx</p>
+            <p class="text-[11px] text-amber-700">Cuentas 4xxx</p>
           </div>
-          <span id="erTotalCostos" class="text-xl font-bold text-amber-900 font-mono">$0.00</span>
+          <span id="erTotalCostos" class="text-lg font-bold text-amber-900 font-mono">$0.00</span>
         </div>
         <div id="erCardUtilidad" class="bg-slate-900 text-white border border-slate-800 rounded-xl p-4 flex justify-between items-center">
           <div>
-            <p class="text-[11px] font-bold uppercase text-slate-300">Utilidad / Pérdida Neta</p>
+            <p class="text-[11px] font-bold uppercase text-slate-300">Utilidad / Pérdida</p>
             <p id="erPeriodoLabel" class="text-[11px] text-slate-400">Todo el período</p>
           </div>
-          <span id="erUtilidadNeta" class="text-xl font-bold text-emerald-400 font-mono">$0.00</span>
+          <span id="erUtilidadNeta" class="text-lg font-bold text-emerald-400 font-mono">$0.00</span>
         </div>
       </div>
 
@@ -787,6 +1010,15 @@
     let cacheDetalles = [];
     let cachePartidas = [];
     let cacheBalanceBase = [];
+    let cacheListasPrecios = [];
+    let cachePreciosSku = [];
+    let cacheGastos = [];
+    const DEFAULT_LISTAS_PRECIOS = [
+      { codigo: 'PUBLICO', nombre: 'Público General', descuento_pct: 0, descripcion: 'Precio base de lista', estado: 'ACTIVO' },
+      { codigo: 'MAYORISTA', nombre: 'Mayorista', descuento_pct: 10, descripcion: 'Descuento estándar mayorista', estado: 'ACTIVO' },
+      { codigo: 'DISTRIBUIDOR', nombre: 'Distribuidor', descuento_pct: 15, descripcion: 'Descuento distribuidor', estado: 'ACTIVO' },
+      { codigo: 'ESPECIAL', nombre: 'Especial', descuento_pct: 20, descripcion: 'Descuento especial autorizado', estado: 'ACTIVO' }
+    ];
     let ultimasFilasResultados = [];
     let ultimasFilasBalanza = [];
 
@@ -805,6 +1037,8 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       const _fh = 'Fecha de hoy: ' + new Date().toLocaleDateString('es-SV'); if (document.getElementById('fechaHoyBadgeCxC')) document.getElementById('fechaHoyBadgeCxC').textContent = _fh; if (document.getElementById('fechaHoyBadgeCxP')) document.getElementById('fechaHoyBadgeCxP').textContent = _fh;
+      const _gFecha = document.getElementById('gFecha');
+      if (_gFecha && !_gFecha.value) _gFecha.value = new Date().toISOString().slice(0, 10);
       const _cFechaDoc = document.getElementById('cFechaDoc');
       if (_cFechaDoc && !_cFechaDoc.value) _cFechaDoc.value = new Date().toISOString().slice(0, 10);
       poblarSelectsJerarquia([]);
@@ -929,12 +1163,17 @@
       cacheDetalles = d.compras_detalle || [];
       cachePartidas = d.partidas || [];
       cacheBalanceBase = d.balance || [];
+      cacheListasPrecios = (Array.isArray(d.listas_precios) && d.listas_precios.length) ? d.listas_precios : DEFAULT_LISTAS_PRECIOS;
+      cachePreciosSku = Array.isArray(d.precios_sku) ? d.precios_sku : [];
       if (d.jerarquia) poblarSelectsJerarquia(d.jerarquia);
+      renderListasPrecios();
       renderProductos(cacheProductos);
       renderTerceros(cacheTerceros);
       renderVendedores(cacheVendedores, cacheFacturas);
       renderVentas(cacheFacturas);
       actualizarCorrelativoVenta(cacheFacturas);
+      cacheGastos = d.gastos || [];
+      renderGastos(cacheGastos);
       renderMigo(cacheCompras, cacheDetalles);
       aplicarFiltroBalance();
       renderEstadoResultados();
@@ -1075,6 +1314,8 @@
 
     function toggleModoLoteMigo(idCompra, activar) {
       migoForzarLoteMap[idCompra] = activar;
+      cacheGastos = d.gastos || [];
+      renderGastos(cacheGastos);
       renderMigo(cacheCompras, cacheDetalles);
     }
 
@@ -1112,6 +1353,8 @@
       });
 
       showToast(`Costos asignados automáticamente sobre ${fmt(subtotalFactura)} (${totalUnidades} uds).`, '⚖️');
+      cacheGastos = d.gastos || [];
+      renderGastos(cacheGastos);
       renderMigo(cacheCompras, cacheDetalles);
     }
 
@@ -1272,6 +1515,8 @@
         subtotal_asignado: costo > 0 ? Number((qty * costo).toFixed(2)) : 0,
         es_nuevo: !prodExistente
       });
+      cacheGastos = d.gastos || [];
+      renderGastos(cacheGastos);
       renderMigo(cacheCompras, cacheDetalles);
     }
 
@@ -1650,17 +1895,165 @@
       }
     }
 
+
+    // -------------------------------------------------------------------------
+    // ADMINISTRACIÓN DE LISTAS DE PRECIOS Y REGLAS POR SKU
+    // -------------------------------------------------------------------------
+    function getListasPreciosActivas() {
+      const base = (cacheListasPrecios && cacheListasPrecios.length) ? cacheListasPrecios : DEFAULT_LISTAS_PRECIOS;
+      return base.filter(l => String(l.estado || 'ACTIVO').toUpperCase() !== 'BLOQUEADO');
+    }
+
+    function obtenerDescLista(codigo) {
+      const cod = String(codigo || '').trim().toUpperCase();
+      const l = getListasPreciosActivas().find(x => String(x.codigo || '').trim().toUpperCase() === cod);
+      if (l) return Number(l.descuento_pct || 0);
+      return DESC_SEGMENTO[cod] || 0;
+    }
+
+    function obtenerReglaSku(listaCodigo, sku) {
+      const lCod = String(listaCodigo || '').trim().toUpperCase();
+      const sCod = String(sku || '').trim().toUpperCase();
+      return (cachePreciosSku || []).find(r =>
+        String(r.lista_codigo || '').trim().toUpperCase() === lCod &&
+        String(r.sku || '').trim().toUpperCase() === sCod
+      ) || null;
+    }
+
+    function renderListasPrecios() {
+      const listas = getListasPreciosActivas();
+
+      // Actualizar selector de Ventas (#vSegmento) y selector de reglas (#psLista)
+      const selV = document.getElementById('vSegmento');
+      if (selV) {
+        const valActual = selV.value;
+        selV.innerHTML = listas.map(l => {
+          const pct = Number(l.descuento_pct || 0);
+          return `<option value="${l.codigo}" data-desc="${pct}">${l.nombre || l.codigo} (${pct > 0 ? '-' + pct + '%' : '0%'})</option>`;
+        }).join('');
+        if (valActual && listas.some(l => l.codigo === valActual)) selV.value = valActual;
+      }
+
+      const selPS = document.getElementById('psLista');
+      if (selPS) {
+        const valPS = selPS.value;
+        selPS.innerHTML = listas.map(l => `<option value="${l.codigo}">${l.codigo} — ${l.nombre || l.codigo}</option>`).join('');
+        if (valPS && listas.some(l => l.codigo === valPS)) selPS.value = valPS;
+      }
+
+      // Tabla de Listas
+      const tbL = document.getElementById('tablaListasPrecios');
+      if (tbL) {
+        tbL.innerHTML = listas.length ? listas.map(l => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-mono font-semibold text-indigo-900">${l.codigo}</td>
+            <td class="px-3 py-2">${l.nombre || '—'}</td>
+            <td class="px-3 py-2 text-right font-mono">${Number(l.descuento_pct || 0).toFixed(2)}%</td>
+            <td class="px-3 py-2 text-center">
+              <button type="button" onclick="cargarListaEnForm('${l.codigo}')" class="px-2 py-0.5 text-[11px] rounded bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200">✏️ Editar</button>
+            </td>
+          </tr>`).join('') : '<tr><td colspan="4" class="px-3 py-4 text-center text-slate-400">Sin listas registradas.</td></tr>';
+      }
+
+      // Tabla de Reglas por SKU
+      const tbS = document.getElementById('tablaPreciosSku');
+      if (tbS) {
+        tbS.innerHTML = (cachePreciosSku || []).length ? cachePreciosSku.map(r => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 font-mono font-semibold text-indigo-900">${r.lista_codigo}</td>
+            <td class="px-3 py-2 font-mono">${r.sku}</td>
+            <td class="px-3 py-2 text-right font-mono">${Number(r.precio_directo || 0) > 0 ? fmt(r.precio_directo) : '—'}</td>
+            <td class="px-3 py-2 text-right font-mono text-amber-700">${Number(r.descuento_adic_pct || 0) > 0 ? Number(r.descuento_adic_pct).toFixed(2) + '%' : '—'}</td>
+            <td class="px-3 py-2 text-center">
+              <button type="button" onclick="eliminarPrecioSku('${r.id}')" class="text-red-500 hover:text-red-700 font-bold text-xs">✕</button>
+            </td>
+          </tr>`).join('') : '<tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">Sin reglas por SKU configuradas.</td></tr>';
+      }
+    }
+
+    function cargarListaEnForm(codigo) {
+      const l = getListasPreciosActivas().find(x => x.codigo === codigo);
+      if (!l) return;
+      document.getElementById('lpCodigo').value = l.codigo;
+      document.getElementById('lpNombre').value = l.nombre || '';
+      document.getElementById('lpDesc').value = Number(l.descuento_pct || 0);
+      document.getElementById('lpNotas').value = l.descripcion || '';
+    }
+
+    async function enviarListaPrecio(e) {
+      e.preventDefault();
+      const ok = await postGAS({
+        action: 'guardar_lista_precio',
+        data: {
+          codigo: document.getElementById('lpCodigo').value.trim().toUpperCase(),
+          nombre: document.getElementById('lpNombre').value.trim(),
+          descuento_pct: Number(document.getElementById('lpDesc').value || 0),
+          descripcion: document.getElementById('lpNotas').value.trim()
+        }
+      }, document.getElementById('btnGuardarListaPrecio'), '+ Guardar Lista', (r) => `Lista ${r.codigo} guardada.`);
+      if (ok) e.target.reset();
+    }
+
+    async function enviarPrecioSku(e) {
+      e.preventDefault();
+      const pdRaw = document.getElementById('psPrecioDirecto').value;
+      const ok = await postGAS({
+        action: 'guardar_precio_sku',
+        data: {
+          lista_codigo: document.getElementById('psLista').value.trim().toUpperCase(),
+          sku: document.getElementById('psSku').value.trim(),
+          precio_directo: pdRaw !== '' ? Number(pdRaw) : 0,
+          descuento_adic_pct: Number(document.getElementById('psDescAdic').value || 0),
+          notas: document.getElementById('psNotas').value.trim()
+        }
+      }, document.getElementById('btnGuardarPrecioSku'), '+ Guardar Regla', (r) => `Regla SKU ${r.sku} guardada.`);
+      if (ok) e.target.reset();
+    }
+
+    async function eliminarPrecioSku(id) {
+      if (!confirm('¿Eliminar esta regla de precio/descuento por SKU?')) return;
+      await postGAS({ action: 'eliminar_precio_sku', data: { id } }, null, null, () => 'Regla eliminada.');
+    }
+
+    function calcularPrecioLineaVenta(seg, sku, qty) {
+      const prod = cacheProductos.find(p => String(p.sku).trim() === sku);
+      const precioBase = prod ? Number(prod.precio_venta || 0) : 0;
+      const regla = obtenerReglaSku(seg, sku);
+      const descLista = obtenerDescLista(seg);
+      const descAdic = regla ? Number(regla.descuento_adic_pct || 0) : 0;
+
+      let brutoUnit = precioBase;
+      let netoUnit = precioBase;
+      let usaDirecto = false;
+
+      if (regla && Number(regla.precio_directo || 0) > 0) {
+        brutoUnit = Number(regla.precio_directo);
+        netoUnit = brutoUnit * (1 - descAdic / 100);
+        usaDirecto = true;
+      } else {
+        netoUnit = precioBase * (1 - descLista / 100) * (1 - descAdic / 100);
+      }
+
+      const ventaBruta = Number((brutoUnit * qty).toFixed(2));
+      const gravado = Number((netoUnit * qty).toFixed(2));
+      const descuentoMonto = Number((ventaBruta - gravado).toFixed(2));
+      return { ventaBruta, gravado, descuentoMonto, descLista, descAdic, usaDirecto };
+    }
+
     function recalcularPrecioVenta() {
       const seg = document.getElementById('vSegmento').value;
-      const desc = DESC_SEGMENTO[seg] || 0;
-      document.getElementById('badgeListaPrecio').textContent = `Lista: ${seg} (${desc > 0 ? '-' + desc + '%' : '0% desc.'})`;
       const sku = document.getElementById('vSku').value.trim();
-      const prod = cacheProductos.find(p => String(p.sku).trim() === sku);
       const qty = Number(document.getElementById('vCantidad').value || 1);
-      if (prod && Number(prod.precio_venta || 0) > 0 && qty > 0) {
-        const grav = Number(prod.precio_venta) * qty * (1 - desc / 100);
-        document.getElementById('vGravado').value = grav.toFixed(2);
+      const calc = calcularPrecioLineaVenta(seg, sku, qty);
+      const infoTxt = calc.usaDirecto
+        ? `Lista: ${seg} (Precio Directo${calc.descAdic > 0 ? ' -' + calc.descAdic + '%' : ''})`
+        : `Lista: ${seg} (${calc.descLista > 0 ? '-' + calc.descLista + '%' : '0% desc.'}${calc.descAdic > 0 ? ' · Adic. -' + calc.descAdic + '%' : ''})`;
+      document.getElementById('badgeListaPrecio').textContent = infoTxt;
+      if (calc.gravado > 0 && qty > 0) {
+        document.getElementById('vGravado').value = calc.gravado.toFixed(2);
       }
+      if (document.getElementById('vCalcBruto')) document.getElementById('vCalcBruto').textContent = fmt(calc.ventaBruta);
+      if (document.getElementById('vCalcDesc')) document.getElementById('vCalcDesc').textContent = calc.descuentoMonto > 0 ? '-' + fmt(calc.descuentoMonto) : '$0.00';
     }
 
     async function enviarVenta(e) {
@@ -1682,6 +2075,8 @@
           sku: document.getElementById('vSku').value.trim(),
           cantidad: Number(document.getElementById('vCantidad').value),
           total_gravado: Number(document.getElementById('vGravado').value),
+          venta_bruta: calcularPrecioLineaVenta(seg, document.getElementById('vSku').value.trim(), Number(document.getElementById('vCantidad').value)).ventaBruta,
+          descuento_monto: calcularPrecioLineaVenta(seg, document.getElementById('vSku').value.trim(), Number(document.getElementById('vCantidad').value)).descuentoMonto,
           condicion: cond,
           dias_credito: cond === 'CREDITO' ? Number(document.getElementById('vDiasCredito').value || 30) : 0,
           modo_emision: document.getElementById('vModo').value,
@@ -2165,41 +2560,59 @@
       const partidasFiltradas = filtrarPartidasPorRango(cachePartidas, start, end);
       const cuentas = agruparPartidasPorCuenta(partidasFiltradas);
 
-      const ingresos = cuentas.filter(c => c.codigo.startsWith('5'));
+      const esDescuento = (c) => c.codigo.startsWith('510102') || /descuento/i.test(c.nombre || '');
+      const ingresos = cuentas.filter(c => c.codigo.startsWith('5') && !esDescuento(c));
+      const descuentos = cuentas.filter(c => esDescuento(c));
       const costosGastos = cuentas.filter(c => c.codigo.startsWith('4'));
 
       const totalIngresos = ingresos.reduce((a, c) => a + (c.haber - c.debe), 0);
+      const totalDescuentos = descuentos.reduce((a, c) => a + (c.debe - c.haber), 0);
       const totalCostos = costosGastos.reduce((a, c) => a + (c.debe - c.haber), 0);
-      const utilidad = totalIngresos - totalCostos;
+      const utilidad = (totalIngresos - totalDescuentos) - totalCostos;
 
       document.getElementById('erTotalIngresos').textContent = fmt(totalIngresos);
+      if (document.getElementById('erTotalDescuentos')) document.getElementById('erTotalDescuentos').textContent = fmt(totalDescuentos);
       document.getElementById('erTotalCostos').textContent = fmt(totalCostos);
       const utilEl = document.getElementById('erUtilidadNeta');
       utilEl.textContent = fmt(utilidad);
       utilEl.className = utilidad >= 0
-        ? 'text-xl font-bold text-emerald-400 font-mono'
-        : 'text-xl font-bold text-red-400 font-mono';
+        ? 'text-lg font-bold text-emerald-400 font-mono'
+        : 'text-lg font-bold text-red-400 font-mono';
 
       const filas = [];
       ingresos.forEach(c => filas.push({ codigo: c.codigo, nombre: c.nombre, grupo: 'INGRESO', monto: Number((c.haber - c.debe).toFixed(2)) }));
+      descuentos.forEach(c => filas.push({ codigo: c.codigo, nombre: c.nombre, grupo: 'DESCUENTO', monto: Number((c.debe - c.haber).toFixed(2)) }));
       costosGastos.forEach(c => filas.push({ codigo: c.codigo, nombre: c.nombre, grupo: 'COSTO / GASTO', monto: Number((c.debe - c.haber).toFixed(2)) }));
       ultimasFilasResultados = filas;
 
       const tbody = document.getElementById('tablaResultados');
       if (!filas.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Sin movimientos de ingresos, costos o gastos para el período seleccionado.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400 text-xs">Sin movimientos de ingresos, descuentos, costos o gastos para el período seleccionado.</td></tr>';
         return;
       }
 
-      const rowsHtml = filas.map(r => `
+      const rowsHtml = filas.map(r => {
+        const badgeCls = r.grupo === 'INGRESO'
+          ? 'bg-emerald-100 text-emerald-800'
+          : r.grupo === 'DESCUENTO'
+            ? 'bg-rose-100 text-rose-800'
+            : 'bg-amber-100 text-amber-800';
+        const txtCls = r.grupo === 'INGRESO'
+          ? 'text-emerald-700'
+          : r.grupo === 'DESCUENTO'
+            ? 'text-rose-700'
+            : 'text-amber-700';
+        const valMostrar = r.grupo === 'DESCUENTO' ? '-' + fmt(r.monto) : fmt(r.monto);
+        return `
         <tr class="hover:bg-slate-50">
           <td class="px-4 py-2.5 font-mono text-xs">${r.codigo}</td>
           <td class="px-4 py-2.5 font-medium">${r.nombre}</td>
           <td class="px-4 py-2.5 text-center">
-            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${r.grupo === 'INGRESO' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${r.grupo}</span>
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${badgeCls}">${r.grupo}</span>
           </td>
-          <td class="px-4 py-2.5 text-right font-mono font-semibold ${r.grupo === 'INGRESO' ? 'text-emerald-700' : 'text-amber-700'}">${fmt(r.monto)}</td>
-        </tr>`).join('');
+          <td class="px-4 py-2.5 text-right font-mono font-semibold ${txtCls}">${valMostrar}</td>
+        </tr>`;
+      }).join('');
 
       tbody.innerHTML = rowsHtml + `
         <tr class="bg-slate-900 text-white font-bold">
@@ -2527,6 +2940,80 @@
           }
         });
       }
+    }
+
+
+    // -------------------------------------------------------------------------
+    // MÓDULO DE REGISTRO DE GASTOS
+    // -------------------------------------------------------------------------
+    function toggleDiasCreditoGasto() {
+      const esCred = document.getElementById('gCondicion').value === 'CREDITO';
+      document.getElementById('wrapDiasGasto').classList.toggle('hidden', !esCred);
+    }
+
+    function recalcularPreviewGasto() {
+      const monto = Number(document.getElementById('gMonto').value || 0);
+      const aplicaIva = document.getElementById('gAplicaIva').value === 'SI';
+      const total = aplicaIva ? monto * 1.13 : monto;
+      const el = document.getElementById('gPreviewTotal');
+      if (el) el.textContent = fmt(total);
+    }
+
+    async function enviarGasto(e) {
+      e.preventDefault();
+      const catRaw = document.getElementById('gCategoria').value || '420101|Gastos de Administración';
+      const [cuenta_codigo, cuenta_nombre] = catRaw.split('|');
+      const cond = document.getElementById('gCondicion').value;
+      const ok = await postGAS({
+        action: 'registrar_gasto',
+        data: {
+          fecha_documento: document.getElementById('gFecha').value,
+          proveedor: document.getElementById('gProveedor').value.trim(),
+          referencia: document.getElementById('gReferencia').value.trim(),
+          cuenta_codigo: cuenta_codigo || '420101',
+          cuenta_nombre: cuenta_nombre || 'Gastos de Administración',
+          monto_gravado: Number(document.getElementById('gMonto').value || 0),
+          aplica_iva: document.getElementById('gAplicaIva').value === 'SI',
+          condicion: cond,
+          dias_credito: cond === 'CREDITO' ? Number(document.getElementById('gDiasCredito').value || 30) : 0,
+          descripcion: document.getElementById('gDescripcion').value.trim()
+        }
+      }, document.getElementById('btnGuardarGasto'), '✓ Registrar y Contabilizar Gasto', (r) => `Gasto ${r.idGasto} contabilizado (${r.numPartida}).`);
+      if (ok) {
+        const fechaMant = document.getElementById('gFecha').value;
+        e.target.reset();
+        document.getElementById('gFecha').value = fechaMant;
+        toggleDiasCreditoGasto();
+        recalcularPreviewGasto();
+      }
+    }
+
+    function renderGastos(lista) {
+      const gastos = lista || [];
+      const tGrav = gastos.reduce((a, g) => a + Number(g.monto_gravado || 0), 0);
+      const tIva = gastos.reduce((a, g) => a + Number(g.iva_credito || 0), 0);
+      const tGen = gastos.reduce((a, g) => a + Number(g.total || 0), 0);
+
+      if (document.getElementById('gstTotalGravado')) document.getElementById('gstTotalGravado').textContent = fmt(tGrav);
+      if (document.getElementById('gstTotalIva')) document.getElementById('gstTotalIva').textContent = fmt(tIva);
+      if (document.getElementById('gstTotalGeneral')) document.getElementById('gstTotalGeneral').textContent = fmt(tGen);
+
+      const tbody = document.getElementById('tablaGastos');
+      if (!tbody) return;
+      tbody.innerHTML = gastos.length ? [...gastos].reverse().map(g => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2.5 font-mono whitespace-nowrap">${g.id || '—'}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${g.fecha_documento ? formatearSoloFecha(g.fecha_documento) : formatearSoloFecha(g.fecha)}</td>
+          <td class="px-3 py-2.5 font-medium text-slate-900">${g.proveedor || '—'}</td>
+          <td class="px-3 py-2.5 font-mono whitespace-nowrap">${g.referencia || '—'}</td>
+          <td class="px-3 py-2.5 text-slate-700">${g.cuenta_codigo || ''} · ${g.cuenta_nombre || ''}</td>
+          <td class="px-3 py-2.5 text-right font-mono">${fmt(g.monto_gravado)}</td>
+          <td class="px-3 py-2.5 text-right font-mono text-indigo-700">${fmt(g.iva_credito)}</td>
+          <td class="px-3 py-2.5 text-right font-mono font-bold text-slate-900">${fmt(g.total)}</td>
+          <td class="px-3 py-2.5 text-center whitespace-nowrap">
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${String(g.condicion).toUpperCase() === 'CREDITO' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${g.condicion || 'CONTADO'}</span>
+          </td>
+        </tr>`).join('') : '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">Sin gastos registrados todavía.</td></tr>';
     }
 
     function updateKPIs(prods, facturas, cxc, cxp) {
