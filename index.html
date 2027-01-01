@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ERP Modular Ágil SV — v8.2 (CxC y CxP separados)</title>
+  <title>ERP Modular Ágil SV — v17.0 (Sync Rápida, Caché Local y Timeout Anti-Bloqueo)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -19,7 +19,7 @@
         <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-slate-900 text-lg">SV</div>
         <div>
           <h1 class="text-base font-semibold leading-tight">ERP Modular Ágil</h1>
-          <p class="text-[11px] sm:text-xs text-slate-400">Gestión Vendedores · DUI SV · Comprobante de Compra</p>
+          <p class="text-[11px] sm:text-xs text-slate-400">v17.0 · Sync Rápida · Vendedores · DUI SV · CxC/CxP Separados</p>
         </div>
       </div>
       <div class="flex items-center space-x-2">
@@ -43,8 +43,8 @@
       </button>
       <button onclick="switchTab('ventas')" id="tab-ventas" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">🧾 Ventas</button>
       <button onclick="switchTab('vendedores')" id="tab-vendedores" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">👔 Vendedores</button>
-      <button onclick="switchTab('cxc')" id="tab-cxc" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💳 Cuentas por Cobrar</button>
-      <button onclick="switchTab('cxp')" id="tab-cxp" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💰 Cuentas por Pagar</button>
+      <button onclick="switchTab('cxc')" id="tab-cxc" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">💰 CxC (Cobrar)</button>
+      <button onclick="switchTab('cxp')" id="tab-cxp" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">📤 CxP (Pagar)</button>
       <button onclick="switchTab('balance')" id="tab-balance" class="tab-btn py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap">⚖️ Balanza</button>
     </div>
   </nav>
@@ -60,9 +60,12 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h2 class="text-xl font-bold text-slate-900">Resumen Ejecutivo</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Datos en vivo desde <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code> (v8.2).</p>
+          <p class="text-xs sm:text-sm text-slate-500">Datos en vivo desde <code class="bg-slate-100 px-1.5 py-0.5 rounded text-xs">BD_ERP_SV_MVP</code> (v6.0).</p>
         </div>
-        <button onclick="cargarDatosSheets()" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium text-slate-700">↻ Sincronizar</button>
+        <div class="flex items-center gap-3">
+          <span id="lastSyncText" class="text-[11px] text-slate-400">Sin sincronizar</span>
+          <button id="btnSyncDash" onclick="cargarDatosSheets(true)" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg text-sm font-medium text-slate-700 transition">↻ Sincronizar</button>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
@@ -398,57 +401,133 @@
       </div>
     </section>
 
+    <!-- 6A. CUENTAS POR COBRAR (CxC - 110201) -->
     <section id="view-cxc" class="tab-view hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div><h2 class="text-xl font-bold text-slate-900">Cuentas por Cobrar (CxC)</h2><p class="text-sm text-slate-500">Control individual de saldos y cobros de clientes · Cuenta contable 110201</p></div>
-        <span class="text-xs font-medium text-slate-500">Detalle independiente de movimientos</span>
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Cuentas por Cobrar (CxC · 110201)</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Detalle a nivel de columna de facturas a crédito, abonos y vencimientos de clientes.</p>
+        </div>
+        <span id="fechaHoyBadgeCxC" class="text-xs font-medium text-slate-500"></span>
       </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-emerald-800">Saldo Total CxC</p>
+            <p class="text-[11px] text-emerald-700">Pendiente de cobro</p>
+          </div>
+          <span id="totalCxCBox" class="text-xl font-bold text-emerald-900 font-mono">$0.00</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-600">Total Cargos (Debe)</p>
+            <p class="text-[11px] text-slate-400">Facturas a crédito</p>
+          </div>
+          <span id="totalCargosCxC" class="text-lg font-bold text-slate-800 font-mono">$0.00</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-600">Total Abonos (Haber)</p>
+            <p class="text-[11px] text-slate-400">Cobros aplicados</p>
+          </div>
+          <span id="totalAbonosCxC" class="text-lg font-bold text-emerald-700 font-mono">$0.00</span>
+        </div>
+      </div>
+
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
-        <h3 class="text-base font-bold text-slate-900 mb-3">Registrar cobro de cliente</h3>
-        <form onsubmit="enviarAbono(event, 'COBRO_CXC', 'aRefCxc', 'aMontoCxc', 'btnGuardarAbonoCxc')" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Referencia / documento</label><input id="aRefCxc" type="text" required placeholder="REC-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Monto ($)</label><input id="aMontoCxc" type="number" step="0.01" min="0.01" required placeholder="100.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <button id="btnGuardarAbonoCxc" type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg">Aplicar cobro</button>
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Registrar Cobro a Cliente (CxC)</h3>
+        <form onsubmit="enviarAbonoCxC(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Referencia / N° Recibo *</label><input id="aRefCxC" type="text" required placeholder="REC-001 / FAC-2026-0008" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Monto Cobrado ($) *</label><input id="aMontoCxC" type="number" step="0.01" min="0.01" required placeholder="100.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <button id="btnGuardarAbonoCxC" type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg">✓ Aplicar Cobro CxC</button>
         </form>
       </div>
-      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex justify-between items-center">
-        <div><p class="text-[11px] font-bold uppercase text-emerald-800">Saldo CXC (110201)</p><p class="text-[11px] text-emerald-700">Por cobrar a clientes</p></div>
-        <span id="totalCxCBox" class="text-2xl font-bold text-emerald-900 font-mono">$0.00</span>
-      </div>
+
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2"><h3 class="text-sm font-bold text-slate-800">Auxiliar detallado — Cuentas por Cobrar (CxC)</h3><span id="cxcCount" class="text-xs text-slate-500">0 movimientos</span></div>
-        <div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-200 text-sm">
-          <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold"><tr>
-            <th class="px-3 py-3 text-left whitespace-nowrap">Fecha</th><th class="px-3 py-3 text-left whitespace-nowrap">Partida</th><th class="px-3 py-3 text-left whitespace-nowrap">Referencia / Tercero</th><th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th><th class="px-3 py-3 text-center whitespace-nowrap">Estado</th><th class="px-3 py-3 text-right whitespace-nowrap">Cargo (Debe)</th><th class="px-3 py-3 text-right whitespace-nowrap">Abono (Haber)</th><th class="px-3 py-3 text-right whitespace-nowrap">Saldo movimiento</th>
-          </tr></thead><tbody id="tablaAuxiliarCxC" class="divide-y divide-slate-100 text-xs"></tbody>
-        </table></div>
+        <div class="px-4 py-3 bg-emerald-50 border-b border-emerald-100 font-bold text-emerald-900 text-sm">Detalle Auxiliar de Cuentas por Cobrar (110201)</div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+              <tr>
+                <th class="px-3 py-3 text-center whitespace-nowrap">Estado</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Fecha</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Partida</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Factura Correlativo</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Cliente</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Cargo (Debe)</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Abono (Haber)</th>
+              </tr>
+            </thead>
+            <tbody id="tablaCxCDetalle" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
+    <!-- 6B. CUENTAS POR PAGAR (CxP - 210101) -->
     <section id="view-cxp" class="tab-view hidden space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div><h2 class="text-xl font-bold text-slate-900">Cuentas por Pagar (CxP)</h2><p class="text-sm text-slate-500">Control individual de saldos y pagos a proveedores · Cuenta contable 210101</p></div>
-        <span class="text-xs font-medium text-slate-500">Detalle independiente de movimientos</span>
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Cuentas por Pagar (CxP · 210101)</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Detalle a nivel de columna de compras a crédito, pagos y vencimientos a proveedores.</p>
+        </div>
+        <span id="fechaHoyBadgeCxP" class="text-xs font-medium text-slate-500"></span>
       </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-amber-800">Saldo Total CxP</p>
+            <p class="text-[11px] text-amber-700">Pendiente de pago</p>
+          </div>
+          <span id="totalCxPBox" class="text-xl font-bold text-amber-900 font-mono">$0.00</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-600">Total Cargos (Haber)</p>
+            <p class="text-[11px] text-slate-400">Facturas de proveedores</p>
+          </div>
+          <span id="totalCargosCxP" class="text-lg font-bold text-slate-800 font-mono">$0.00</span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-xl p-4 flex justify-between items-center">
+          <div>
+            <p class="text-[11px] font-bold uppercase text-slate-600">Total Pagos (Debe)</p>
+            <p class="text-[11px] text-slate-400">Pagos aplicados</p>
+          </div>
+          <span id="totalAbonosCxP" class="text-lg font-bold text-amber-700 font-mono">$0.00</span>
+        </div>
+      </div>
+
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5">
-        <h3 class="text-base font-bold text-slate-900 mb-3">Registrar pago a proveedor</h3>
-        <form onsubmit="enviarAbono(event, 'PAGO_CXP', 'aRefCxp', 'aMontoCxp', 'btnGuardarAbonoCxp')" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Referencia / documento</label><input id="aRefCxp" type="text" required placeholder="PAG-001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <div><label class="block text-xs font-medium text-slate-700 mb-1">Monto ($)</label><input id="aMontoCxp" type="number" step="0.01" min="0.01" required placeholder="100.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
-          <button id="btnGuardarAbonoCxp" type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg">Aplicar pago</button>
+        <h3 class="text-sm font-bold text-slate-900 mb-3">Registrar Pago a Proveedor (CxP)</h3>
+        <form onsubmit="enviarAbonoCxP(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Referencia / N° CCF o Pago *</label><input id="aRefCxP" type="text" required placeholder="PAG-001 / CCF-0000000153" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <div><label class="block text-xs font-medium text-slate-700 mb-1">Monto Pagado ($) *</label><input id="aMontoCxP" type="number" step="0.01" min="0.01" required placeholder="100.00" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></div>
+          <button id="btnGuardarAbonoCxP" type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-lg">✓ Aplicar Pago CxP</button>
         </form>
       </div>
-      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex justify-between items-center">
-        <div><p class="text-[11px] font-bold uppercase text-amber-800">Saldo CXP (210101)</p><p class="text-[11px] text-amber-700">Por pagar a proveedores</p></div>
-        <span id="totalCxPBox" class="text-2xl font-bold text-amber-900 font-mono">$0.00</span>
-      </div>
+
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2"><h3 class="text-sm font-bold text-slate-800">Auxiliar detallado — Cuentas por Pagar (CxP)</h3><span id="cxpCount" class="text-xs text-slate-500">0 movimientos</span></div>
-        <div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-200 text-sm">
-          <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold"><tr>
-            <th class="px-3 py-3 text-left whitespace-nowrap">Fecha</th><th class="px-3 py-3 text-left whitespace-nowrap">Partida</th><th class="px-3 py-3 text-left whitespace-nowrap">Referencia / Tercero</th><th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th><th class="px-3 py-3 text-center whitespace-nowrap">Estado</th><th class="px-3 py-3 text-right whitespace-nowrap">Cargo (Debe)</th><th class="px-3 py-3 text-right whitespace-nowrap">Abono (Haber)</th><th class="px-3 py-3 text-right whitespace-nowrap">Saldo movimiento</th>
-          </tr></thead><tbody id="tablaAuxiliarCxP" class="divide-y divide-slate-100 text-xs"></tbody>
-        </table></div>
+        <div class="px-4 py-3 bg-amber-50 border-b border-amber-100 font-bold text-amber-900 text-sm">Detalle Auxiliar de Cuentas por Pagar (210101)</div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold">
+              <tr>
+                <th class="px-3 py-3 text-center whitespace-nowrap">Estado</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Fecha</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Partida</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Factura</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Proveedor</th>
+                <th class="px-3 py-3 text-left whitespace-nowrap">Vencimiento</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Pago (Debe)</th>
+                <th class="px-3 py-3 text-right whitespace-nowrap">Factura (Haber)</th>
+              </tr>
+            </thead>
+            <tbody id="tablaCxPDetalle" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -502,7 +581,7 @@
     };
 
     window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('fechaHoyBadge').textContent = 'Fecha de hoy: ' + new Date().toLocaleDateString('es-SV');
+      const _fh = 'Fecha de hoy: ' + new Date().toLocaleDateString('es-SV'); if (document.getElementById('fechaHoyBadgeCxC')) document.getElementById('fechaHoyBadgeCxC').textContent = _fh; if (document.getElementById('fechaHoyBadgeCxP')) document.getElementById('fechaHoyBadgeCxP').textContent = _fh;
       poblarSelectsJerarquia([]);
       cargarDatosSheets();
     });
@@ -614,34 +693,72 @@
       });
     }
 
-    async function cargarDatosSheets() {
+    function aplicarDatosAlDashboard(d) {
+      if (!d) return;
+      cacheProductos = d.productos || [];
+      cacheTerceros = d.terceros || [];
+      cacheFacturas = d.facturas || [];
+      cacheVendedores = d.vendedores || [];
+      siguienteCorrelativoServidor = d.siguiente_correlativo || '';
+      cacheCompras = d.compras || [];
+      cacheDetalles = d.compras_detalle || [];
+      if (d.jerarquia) poblarSelectsJerarquia(d.jerarquia);
+      renderProductos(cacheProductos);
+      renderTerceros(cacheTerceros);
+      renderVendedores(cacheVendedores, cacheFacturas);
+      renderVentas(cacheFacturas);
+      actualizarCorrelativoVenta(cacheFacturas);
+      renderMigo(cacheCompras, cacheDetalles);
+      renderBalance(d.balance || []);
+      renderAuxiliares(d.cxc || [], d.cxp || []);
+      updateKPIs(cacheProductos, d.facturas || [], d.cxc || [], d.cxp || []);
+    }
+
+    async function cargarDatosSheets(manual = false) {
+      const btn = document.getElementById('btnSyncDash');
+      const syncTxt = document.getElementById('lastSyncText');
+      if (btn) { btn.disabled = true; btn.textContent = '↻ Sincronizando...'; }
+
+      // Carga instantánea desde caché local la primera vez para evitar $0.00
+      if (!manual && cacheProductos.length === 0 && cacheFacturas.length === 0) {
+        try {
+          const cached = localStorage.getItem('erp_sv_last_data');
+          if (cached) {
+            aplicarDatosAlDashboard(JSON.parse(cached));
+            if (syncTxt) syncTxt.textContent = 'Caché local · Actualizando...';
+          }
+        } catch (e) {}
+      }
+
       setBadge('Sincronizando...', false);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+
       try {
-        const res = await fetch(gasUrl, { method: 'GET', redirect: 'follow' });
+        const res = await fetch(gasUrl + (gasUrl.includes('?') ? '&' : '?') + '_t=' + Date.now(), {
+          method: 'GET',
+          redirect: 'follow',
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const d = await res.json();
-        if (!d || typeof d !== 'object' || d.error) throw new Error(d?.error || 'Respuesta inválida del servidor');
-        cacheProductos = Array.isArray(d.productos) ? d.productos : [];
-        cacheTerceros = d.terceros || [];
-        cacheFacturas = d.facturas || [];
-        cacheVendedores = d.vendedores || [];
-        siguienteCorrelativoServidor = d.siguiente_correlativo || '';
-        cacheCompras = d.compras || [];
-        cacheDetalles = d.compras_detalle || [];
-        if (d.jerarquia) poblarSelectsJerarquia(d.jerarquia);
-        renderProductos(cacheProductos);
-        renderTerceros(cacheTerceros);
-        renderVendedores(cacheVendedores, cacheFacturas);
-        renderVentas(cacheFacturas);
-        actualizarCorrelativoVenta(cacheFacturas);
-        renderMigo(cacheCompras, cacheDetalles);
-        renderBalance(d.balance || []);
-        renderAuxiliares(d.cxc || [], d.cxp || []);
-        updateKPIs(cacheProductos, d.facturas || [], d.cxc || [], d.cxp || []);
+        aplicarDatosAlDashboard(d);
+        try { localStorage.setItem('erp_sv_last_data', JSON.stringify(d)); } catch (e) {}
+        const hora = new Date().toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        if (syncTxt) syncTxt.textContent = 'Actualizado: ' + hora;
         setBadge('Conectado v' + (d.version || '?'), true);
+        if (manual) showToast('Datos sincronizados correctamente.', '✅');
       } catch (err) {
-        setBadge('Sin conexión', false);
-        showToast('Error al cargar: ' + err.message, '❌');
+        clearTimeout(timeoutId);
+        const esTimeout = err.name === 'AbortError';
+        setBadge(esTimeout ? 'Tiempo agotado' : 'Sin conexión', false);
+        if (syncTxt) syncTxt.textContent = esTimeout ? 'Timeout (reintenta)' : 'Error de red';
+        showToast(esTimeout
+          ? 'Google Apps Script tardó demasiado (>20s). Verifica la URL /exec o pulsa Sincronizar.'
+          : 'Error al cargar: ' + err.message, '❌');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '↻ Sincronizar'; }
       }
     }
 
@@ -653,9 +770,8 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
         const resp = await res.json();
-        if (!resp || resp.ok !== true) throw new Error(resp?.error || 'El servidor no confirmó la operación.');
+        if (!resp.ok) throw new Error(resp.error);
         showToast(successFn ? successFn(resp) : 'Operación exitosa', '✅');
         await cargarDatosSheets();
         return true;
@@ -701,7 +817,6 @@
       const dias_credito = condicion === 'CREDITO' ? Number(document.getElementById('cDiasCredito').value || 30) : 0;
       if (!proveedor || !referencia) return showToast('Ingresa proveedor y N° CCF/referencia', '⚠️');
       if (!carritoCompra.length) return showToast('Agrega al menos una línea al carrito', '⚠️');
-      if (carritoCompra.some(x => !x.sku || !(Number(x.cantidad) > 0) || !(Number(x.costo_unitario) >= 0))) return showToast('Revisa SKU, cantidades y costos de la compra.', '⚠️');
       const ok = await postGAS({
         action: 'crear_compra_borrador',
         data: { proveedor, referencia, condicion, dias_credito, tipo_compra: tipoCompraActual, items: carritoCompra }
@@ -909,12 +1024,10 @@
       const costoRaw = document.getElementById(`mg-costo-${idCompra}`).value;
       const costo = costoRaw !== '' ? Number(costoRaw) : 0;
 
-      if (!sku || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(costo) || costo < 0) return showToast('Completa SKU, cantidad y costo válidos', '⚠️');
+      if (!sku || qty <= 0) return showToast('Completa SKU y cantidad válida', '⚠️');
       const prodExistente = cacheProductos.find(p => String(p.sku).trim() === sku);
 
       if (!migoDesgloseMap[idCompra]) migoDesgloseMap[idCompra] = [];
-      // Cualquier cambio invalida el prorrateo anterior: se debe volver a asignar.
-      migoDesgloseMap[idCompra].forEach(x => { x.subtotal_asignado = 0; x.costo_unitario = 0; });
       migoDesgloseMap[idCompra].push({
         sku,
         nombre: prodExistente ? prodExistente.nombre : nombre,
@@ -930,11 +1043,7 @@
     }
 
     function quitarSkuDesgloseMigo(idCompra, idx) {
-      if (migoDesgloseMap[idCompra]) {
-        migoDesgloseMap[idCompra].splice(idx, 1);
-        migoDesgloseMap[idCompra].forEach(x => { x.subtotal_asignado = 0; x.costo_unitario = 0; });
-        renderMigo(cacheCompras, cacheDetalles);
-      }
+      if (migoDesgloseMap[idCompra]) { migoDesgloseMap[idCompra].splice(idx, 1); renderMigo(cacheCompras, cacheDetalles); }
     }
 
     async function confirmarMigo(idCompra, tipo, subtotalFactura, btnEl) {
@@ -986,56 +1095,193 @@
       const sufijo = estimado ? ' (est. 30d)' : '';
 
       if (diffDias < 0) {
-        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">🔴 VENCIDA (hace ${Math.abs(diffDias)}d · ${fVencStr}${sufijo})</span>`;
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">🔴 VENCIDA</span>`;
       } else if (diffDias <= 5) {
-        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">🟡 POR VENCER (en ${diffDias}d · ${fVencStr}${sufijo})</span>`;
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">🟡 POR VENCER</span>`;
       } else {
-        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700">🟢 AL DÍA (faltan ${diffDias}d · ${fVencStr}${sufijo})</span>`;
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700">🟢 AL DÍA</span>`;
       }
     }
 
     let cacheCxC = [];
     let cacheCxP = [];
+    let filtroAuxActual = 'TODOS';
 
-    function obtenerFechaVencimientoTexto(r, tipo) {
-      const esCargo = tipo === 'CXC' ? Number(r.debe || 0) > 0 : Number(r.haber || 0) > 0;
-      if (!esCargo) return '—';
-      let venc = r.fecha_vencimiento ? new Date(r.fecha_vencimiento) : null;
-      let estimada = false;
-      if ((!venc || isNaN(venc.getTime())) && r.fecha) { venc = new Date(r.fecha); venc.setDate(venc.getDate() + 30); estimada = true; }
-      if (!venc || isNaN(venc.getTime())) return '—';
-      return venc.toLocaleDateString('es-SV', {day:'2-digit',month:'2-digit',year:'numeric'}) + (estimada ? ' (est.)' : '');
+    function filtrarAuxiliar(tipo) {
+      filtroAuxActual = tipo;
+      ['TODOS', 'CXC', 'CXP'].forEach(t => {
+        const b = document.getElementById(`filtro-aux-${t}`);
+        if (!b) return;
+        if (t === tipo) {
+          b.className = t === 'CXC'
+            ? 'px-3 py-1 rounded-md bg-emerald-600 text-white'
+            : t === 'CXP'
+              ? 'px-3 py-1 rounded-md bg-amber-600 text-white'
+              : 'px-3 py-1 rounded-md bg-slate-900 text-white';
+        } else {
+          b.className = t === 'CXC'
+            ? 'px-3 py-1 rounded-md text-emerald-700 hover:bg-emerald-50'
+            : t === 'CXP'
+              ? 'px-3 py-1 rounded-md text-amber-700 hover:bg-amber-50'
+              : 'px-3 py-1 rounded-md text-slate-700 hover:bg-slate-100';
+        }
+      });
+      renderAuxiliares(cacheCxC, cacheCxP);
     }
 
-    function renderTablaAuxiliar(lista, tipo, tbodyId, countId) {
-      const tbody = document.getElementById(tbodyId);
-      if (!tbody) return;
-      const ordenados = [...(lista || [])].sort((a,b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
-      let saldo = 0;
-      const filas = ordenados.map(r => {
-        const debe = Number(r.debe || 0), haber = Number(r.haber || 0);
-        saldo += tipo === 'CXC' ? debe - haber : haber - debe;
-        const fecha = formatearSoloFecha(r.fecha);
-        const venc = obtenerFechaVencimientoTexto(r, tipo);
-        const estado = calcularBadgeVencimiento(r, tipo) || '<span class="text-slate-400">—</span>';
-        return `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fecha}</td><td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-500">${r.numero_partida || '—'}</td><td class="px-3 py-2.5 min-w-[220px] font-medium text-slate-800">${r.referencia || '—'}</td><td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${venc}</td><td class="px-3 py-2.5 whitespace-nowrap text-center">${estado}</td><td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${debe>0?'text-emerald-700 font-semibold':'text-slate-300'}">${debe>0?fmt(debe):'—'}</td><td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${haber>0?'text-red-600 font-semibold':'text-slate-300'}">${haber>0?fmt(haber):'—'}</td><td class="px-3 py-2.5 whitespace-nowrap text-right font-mono font-semibold">${fmt(saldo)}</td></tr>`;
+    function obtenerFechaVencimientoTexto(r, tipo) {
+      const esCargoCxC = tipo === 'CXC' && Number(r.debe || 0) > 0;
+      const esCargoCxP = tipo === 'CXP' && Number(r.haber || 0) > 0;
+      if (!esCargoCxC && !esCargoCxP) return '—';
+      let venc = null;
+      let est = false;
+      if (r.fecha_vencimiento) {
+        venc = new Date(r.fecha_vencimiento);
+      } else if (r.fecha) {
+        venc = new Date(r.fecha);
+        venc.setDate(venc.getDate() + 30);
+        est = true;
+      }
+      if (!venc || isNaN(venc.getTime())) return '—';
+      return venc.toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric' }) + (est ? ' (est.)' : '');
+    }
+
+    function separarFacturaYCliente(referencia) {
+      const ref = String(referencia || '').trim();
+      let factura = ref;
+      let cliente = '—';
+
+      // Si viene con formato "REF | CLIENTE"
+      if (ref.includes('|')) {
+        const parts = ref.split('|');
+        factura = parts[0].trim();
+        cliente = parts.slice(1).join('|').trim() || '—';
+        return { factura, cliente };
+      }
+
+      // Buscar coincidencia en cacheFacturas por numero_doc o id
+      const match = (cacheFacturas || []).find(f => {
+        const doc = String(f.numero_doc || '').trim();
+        const id = String(f.id || '').trim();
+        return (doc && (ref === doc || ref.includes(doc))) || (id && ref === id);
       });
-      tbody.innerHTML = filas.join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin movimientos registrados.</td></tr>';
-      const count = document.getElementById(countId);
-      if (count) count.textContent = `${ordenados.length} movimiento${ordenados.length === 1 ? '' : 's'}`;
+      if (match) {
+        factura = match.numero_doc || ref;
+        cliente = match.cliente || '—';
+      }
+      return { factura, cliente };
+    }
+
+    function separarFacturaYProveedor(referencia) {
+      const ref = String(referencia || '').trim();
+      let factura = ref;
+      let proveedor = '—';
+
+      // En compras MIGO se guarda como: "CCF-0000000153 (LOTE) | PROVEEDOR S.A. DE C.V."
+      if (ref.includes('|')) {
+        const parts = ref.split('|');
+        factura = parts[0].replace(/\s*\((LOTE|DETALLE)\)\s*$/i, '').trim();
+        proveedor = parts.slice(1).join('|').trim() || '—';
+        return { factura, proveedor };
+      }
+
+      // Respaldo: buscar coincidencia en cacheCompras por referencia
+      const match = (cacheCompras || []).find(c => {
+        const cref = String(c.referencia || '').trim();
+        return cref && (ref === cref || ref.includes(cref));
+      });
+      if (match) {
+        factura = match.referencia || ref;
+        proveedor = match.proveedor || '—';
+      }
+      return { factura, proveedor };
     }
 
     function renderAuxiliares(cxc, cxp) {
       cacheCxC = cxc || [];
       cacheCxP = cxp || [];
-      const sCxC = cacheCxC.reduce((a,r) => a + Number(r.debe || 0) - Number(r.haber || 0), 0);
-      const sCxP = cacheCxP.reduce((a,r) => a + Number(r.haber || 0) - Number(r.debe || 0), 0);
-      const cxcEl = document.getElementById('totalCxCBox');
-      const cxpEl = document.getElementById('totalCxPBox');
-      if (cxcEl) cxcEl.textContent = fmt(sCxC);
-      if (cxpEl) cxpEl.textContent = fmt(sCxP);
-      renderTablaAuxiliar(cacheCxC, 'CXC', 'tablaAuxiliarCxC', 'cxcCount');
-      renderTablaAuxiliar(cacheCxP, 'CXP', 'tablaAuxiliarCxP', 'cxpCount');
+
+      // --- CxC (110201) ---
+      const cargosCxC = cacheCxC.reduce((a, r) => a + Number(r.debe || 0), 0);
+      const abonosCxC = cacheCxC.reduce((a, r) => a + Number(r.haber || 0), 0);
+      const sCxC = cargosCxC - abonosCxC;
+
+      if (document.getElementById('totalCxCBox')) document.getElementById('totalCxCBox').textContent = fmt(sCxC);
+      if (document.getElementById('totalCargosCxC')) document.getElementById('totalCargosCxC').textContent = fmt(cargosCxC);
+      if (document.getElementById('totalAbonosCxC')) document.getElementById('totalAbonosCxC').textContent = fmt(abonosCxC);
+
+      const tbodyCxC = document.getElementById('tablaCxCDetalle');
+      if (tbodyCxC) {
+        const cxcOrdenado = [...cacheCxC].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
+        tbodyCxC.innerHTML = cxcOrdenado.length ? cxcOrdenado.map(r => {
+          const fechaStr = formatearSoloFecha(r.fecha);
+          const { factura, cliente } = separarFacturaYCliente(r.referencia);
+          const vencStr = obtenerFechaVencimientoTexto(r, 'CXC');
+          const badgeEstado = calcularBadgeVencimiento(r, 'CXC') || '<span class="text-slate-400">—</span>';
+          const debeVal = Number(r.debe || 0);
+          const haberVal = Number(r.haber || 0);
+          return `<tr class="hover:bg-slate-50">
+            <td class="px-3 py-2.5 whitespace-nowrap text-center">${badgeEstado}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fechaStr}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-500">${r.numero_partida || '—'}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-indigo-900">${factura || '—'}</td>
+            <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">${cliente}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${vencStr}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${debeVal > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-300'}">${debeVal > 0 ? fmt(debeVal) : '—'}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${haberVal > 0 ? 'text-slate-700 font-semibold' : 'text-slate-300'}">${haberVal > 0 ? fmt(haberVal) : '—'}</td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin movimientos de Cuentas por Cobrar.</td></tr>';
+      }
+
+      // --- CxP (210101) ---
+      const pagosCxP = cacheCxP.reduce((a, r) => a + Number(r.debe || 0), 0);
+      const cargosCxP = cacheCxP.reduce((a, r) => a + Number(r.haber || 0), 0);
+      const sCxP = cargosCxP - pagosCxP;
+
+      if (document.getElementById('totalCxPBox')) document.getElementById('totalCxPBox').textContent = fmt(sCxP);
+      if (document.getElementById('totalCargosCxP')) document.getElementById('totalCargosCxP').textContent = fmt(cargosCxP);
+      if (document.getElementById('totalAbonosCxP')) document.getElementById('totalAbonosCxP').textContent = fmt(pagosCxP);
+
+      const tbodyCxP = document.getElementById('tablaCxPDetalle');
+      if (tbodyCxP) {
+        const cxpOrdenado = [...cacheCxP].sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
+        tbodyCxP.innerHTML = cxpOrdenado.length ? cxpOrdenado.map(r => {
+          const fechaStr = formatearSoloFecha(r.fecha);
+          const { factura, proveedor } = separarFacturaYProveedor(r.referencia);
+          const vencStr = obtenerFechaVencimientoTexto(r, 'CXP');
+          const badgeEstado = calcularBadgeVencimiento(r, 'CXP') || '<span class="text-slate-400">—</span>';
+          const debeVal = Number(r.debe || 0);
+          const haberVal = Number(r.haber || 0);
+          return `<tr class="hover:bg-slate-50">
+            <td class="px-3 py-2.5 whitespace-nowrap text-center">${badgeEstado}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fechaStr}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-500">${r.numero_partida || '—'}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-amber-900">${factura || '—'}</td>
+            <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">${proveedor}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${vencStr}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${debeVal > 0 ? 'text-emerald-700 font-semibold' : 'text-slate-300'}">${debeVal > 0 ? fmt(debeVal) : '—'}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono ${haberVal > 0 ? 'text-amber-700 font-semibold' : 'text-slate-300'}">${haberVal > 0 ? fmt(haberVal) : '—'}</td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Sin movimientos de Cuentas por Pagar.</td></tr>';
+      }
+    }
+
+    async function enviarAbonoCxC(e) {
+      e.preventDefault();
+      const ok = await postGAS({
+        action: 'registrar_abono',
+        data: { tipo: 'COBRO_CXC', referencia: document.getElementById('aRefCxC').value.trim(), monto: Number(document.getElementById('aMontoCxC').value) }
+      }, document.getElementById('btnGuardarAbonoCxC'), '✓ Aplicar Cobro CxC', (r) => `Cobro aplicado. Partida: ${r.numPartida}`);
+      if (ok) e.target.reset();
+    }
+
+    async function enviarAbonoCxP(e) {
+      e.preventDefault();
+      const ok = await postGAS({
+        action: 'registrar_abono',
+        data: { tipo: 'PAGO_CXP', referencia: document.getElementById('aRefCxP').value.trim(), monto: Number(document.getElementById('aMontoCxP').value) }
+      }, document.getElementById('btnGuardarAbonoCxP'), '✓ Aplicar Pago CxP', (r) => `Pago aplicado. Partida: ${r.numPartida}`);
+      if (ok) e.target.reset();
     }
 
     // -------------------------------------------------------------------------
@@ -1162,16 +1408,13 @@
       }
     }
 
-    async function enviarAbono(e, tipo, refId, montoId, btnId) {
+    async function enviarAbono(e) {
       e.preventDefault();
-      const referencia = document.getElementById(refId).value.trim();
-      const monto = Number(document.getElementById(montoId).value);
-      if (!referencia || !Number.isFinite(monto) || monto <= 0) { showToast('Ingrese una referencia y un monto válido.', '⚠️'); return; }
       const ok = await postGAS({
         action: 'registrar_abono',
-        data: { tipo, referencia, monto }
-      }, document.getElementById(btnId), tipo === 'COBRO_CXC' ? 'Aplicar cobro' : 'Aplicar pago', (r) => `Partida: ${r.numPartida}`);
-      if (ok) { e.target.reset(); cargarDatosSheets(); }
+        data: { tipo: document.getElementById('aTipo').value, referencia: document.getElementById('aRef').value.trim(), monto: Number(document.getElementById('aMonto').value) }
+      }, document.getElementById('btnGuardarAbono'), 'Aplicar', (r) => `Partida: ${r.numPartida}`);
+      if (ok) e.target.reset();
     }
 
     function renderTerceros(lista) {
@@ -1324,192 +1567,4 @@
     @page { size: letter portrait; margin: 0.35in; }
     * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
     body { margin: 0; padding: 12px; color: #111; background: #fff; }
-    .no-print { margin-bottom: 12px; display: flex; gap: 10px; justify-content: flex-end; max-width: 7.8in; margin-left: auto; margin-right: auto; }
-    .btn { padding: 8px 16px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 13px; }
-    .btn-print { background: #0f172a; color: #fff; }
-    .btn-close { background: #e2e8f0; color: #0f172a; }
-    .recibo { width: 100%; max-width: 7.8in; min-height: 10.1in; margin: 0 auto; border: 2px solid #1e293b; padding: 24px 28px; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid; }
-    .header { text-align: center; border-bottom: 2px solid #1e293b; padding-bottom: 8px; margin-bottom: 10px; }
-    .brand { font-size: 24px; font-weight: 900; letter-spacing: 1px; margin: 0; color: #0f172a; }
-    .subbrand { font-size: 13px; font-weight: 700; margin: 2px 0; }
-    .addr { font-size: 11px; color: #334155; margin: 2px 0; }
-    .title-row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
-    .doc-title { font-size: 16px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; }
-    .doc-num { font-size: 13px; font-weight: 700; color: #b91c1c; border: 1.5px solid #b91c1c; padding: 3px 10px; border-radius: 4px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11.5px; }
-    th, td { border: 1px solid #334155; padding: 6px 8px; }
-    th { background: #f1f5f9; text-align: center; font-weight: 700; text-transform: uppercase; font-size: 10.5px; }
-    .info-table td { border: 1px solid #64748b; }
-    .label { font-weight: 700; font-size: 10.5px; color: #1e293b; width: 13%; background: #f8fafc; }
-    .right { text-align: right; }
-    .center { text-align: center; }
-    .garantia { font-size: 10px; color: #1e293b; line-height: 1.4; }
-    .firma-box { margin-top: 32px; text-align: center; font-size: 10.5px; font-weight: 700; }
-    .firma-line { width: 220px; border-top: 1px solid #0f172a; margin: 0 auto 4px; }
-    @media print {
-      .no-print { display: none !important; }
-      body { padding: 0; margin: 0; }
-      .recibo { border: 2px solid #000; max-width: 100%; }
-    }
-  </style>
-</head>
-<body>
-  <div class="no-print">
-    <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir / Guardar como PDF (Carta)</button>
-    <button class="btn btn-close" onclick="window.close()">Cerrar</button>
-  </div>
-  <div class="recibo">
-    <div class="header">
-      <p class="brand">M&amp;M</p>
-      <p class="subbrand">M&amp;M COMPUTER</p>
-      <p class="addr">SAN SALVADOR, SAN SALVADOR</p>
-      <p class="addr">CENTRO COMERCIAL LAS PULGAS LOCAL #32-33 PASILLO #4 &nbsp;·&nbsp; Teléfono: 6171-4079</p>
-    </div>
-
-    <div class="title-row">
-      <span class="doc-title">COMPROBANTE DE COMPRA</span>
-      <span class="doc-num">N° ${docMostrar}</span>
-    </div>
-
-    <table class="info-table">
-      <tr>
-        <td class="label">CLIENTE</td>
-        <td style="width:37%">${v.cliente || ''}</td>
-        <td class="label">VENDEDOR</td>
-        <td style="width:22%">${vndNombre}</td>
-        <td class="label">FECHA:</td>
-        <td style="width:15%">${fechaStr}</td>
-      </tr>
-      <tr>
-        <td class="label">DUI:</td>
-        <td colspan="5">${duiCli}</td>
-      </tr>
-    </table>
-
-    <table>
-      <thead>
-        <tr>
-          <th style="width:12%">CANTIDAD</th>
-          <th style="width:16%">UNIDA (P.U.)</th>
-          <th style="width:54%">DETALLE Y ESPECIFICACIONES</th>
-          <th style="width:18%">TOTAL</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr style="height: 360px; vertical-align: top;">
-          <td class="center" style="font-size:13px; font-weight:700;">${qty}</td>
-          <td class="right">${fmt(precioUnit)}</td>
-          <td><strong>${v.sku}</strong> — ${descSku}</td>
-          <td class="right" style="font-weight:700;">${fmt(totalNeta)}</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <table>
-      <tr>
-        <td class="label center" style="width:14%">TIENDA</td>
-        <td class="center" style="width:8%;">&nbsp;</td>
-        <td class="label center" style="width:14%">ENVIO</td>
-        <td class="center" style="width:8%;">&#9744;</td>
-        <td class="label center" style="width:18%">REPARTIDOR</td>
-        <td style="width:38%"></td>
-      </tr>
-      <tr>
-        <td class="label center">PAGO:</td>
-        <td colspan="5" style="font-weight:700;">${pagoTxt}</td>
-      </tr>
-      <tr>
-        <td colspan="4" class="garantia" style="height: 75px; vertical-align: top;">
-          <strong>GARANTIA</strong>
-        </td>
-        <td class="label center" style="font-size:13px;">TOTAL</td>
-        <td class="right" style="font-size:16px; font-weight:900;">${fmt(totalNeta)}</td>
-      </tr>
-    </table>
-
-    <div class="firma-box">
-      <div class="firma-line"></div>
-      FIRMA CLIENTE
-    </div>
-  </div>
-</body>
-</html>`);
-      win.document.close();
-      setTimeout(() => { win.focus(); }, 200);
-    }
-
-    function renderVentas(lista) {
-      document.getElementById('tablaVentas').innerHTML = [...lista].map((v, idxOriginal) => ({ v, idxOriginal })).reverse().map(({ v, idxOriginal }) => {
-        const prod = cacheProductos.find(p => String(p.sku).trim() === String(v.sku).trim());
-        const descSku = prod ? prod.nombre : '—';
-        const segNombre = v.segmento_precio || 'PUBLICO';
-        const segBadge = `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-50 text-indigo-700 border border-indigo-100">${segNombre}</span>`;
-        const docMostrar = obtenerCorrelativoMostrar(v, idxOriginal);
-        const fechaStr = formatearSoloFecha(v.fecha);
-        const horaStr = formatearSoloHora(v.fecha);
-        const vndNombre = v.vendedor_nombre || v.vendedor_codigo || '—';
-
-        const gravado = Number(v.total_gravado || 0);
-        const iva = Number(v.total_iva || 0);
-        const ventaNeta = Number(v.total_pagar || 0);
-        const descPct = DESC_SEGMENTO[String(segNombre).toUpperCase()] || 0;
-        let ventaBruta = v.venta_bruta !== undefined && v.venta_bruta !== '' ? Number(v.venta_bruta) : 0;
-        let descuento = v.descuento_monto !== undefined && v.descuento_monto !== '' ? Number(v.descuento_monto) : 0;
-        if (ventaBruta === 0 && gravado > 0) {
-          ventaBruta = descPct > 0 ? Number((gravado / (1 - descPct / 100)).toFixed(2)) : gravado;
-          descuento = Number((ventaBruta - gravado).toFixed(2));
-        }
-
-        const condicion = v.condicion || 'CONTADO';
-        const diasCred = condicion === 'CREDITO' ? Number(v.dias_credito || 30) : 0;
-        const estadoBadge = String(v.estado).toUpperCase() === 'PENDIENTE'
-          ? '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">PENDIENTE</span>'
-          : '<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">PAGADO</span>';
-
-        return `<tr class="hover:bg-slate-50 text-xs">
-          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${fechaStr}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-slate-500 font-mono">${horaStr}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-indigo-900">${docMostrar}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-slate-700">${vndNombre}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap font-medium text-slate-900">${v.cliente}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap font-mono text-slate-600">${v.dui || '—'}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap">${segBadge}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap font-mono font-semibold text-slate-800">${v.sku}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-slate-600">${descSku}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-right font-semibold">${Number(v.cantidad || 0)}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono">${fmt(ventaBruta)}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-amber-700">${descuento > 0 ? '-' + fmt(descuento) : fmt(0)}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono text-slate-600">${fmt(iva)}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-right font-mono font-bold text-slate-900">${fmt(ventaNeta)}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-center">${condicion}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-right">${diasCred}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-center">${estadoBadge}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap text-center">
-            <button type="button" onclick="imprimirReciboPDF(${idxOriginal})" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-700 text-white text-[11px] font-semibold rounded-md transition">🖨️ Imprimir / PDF</button>
-          </td>
-        </tr>`;
-      }).join('') || '<tr><td colspan="18" class="px-4 py-5 text-center text-slate-400">Sin ventas.</td></tr>';
-    }
-    function renderBalance(lista) {
-      let tD = 0, tH = 0;
-      document.getElementById('tablaBalance').innerHTML = lista.map(r => {
-        const d = Number(r.debe || 0), h = Number(r.haber || 0); tD += d; tH += h;
-        return `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-mono text-xs">${r.codigo}</td><td class="px-4 py-2.5 font-medium">${r.nombre}</td><td class="px-4 py-2.5 text-right">${fmt(d)}</td><td class="px-4 py-2.5 text-right">${fmt(h)}</td><td class="px-4 py-2.5 text-right font-semibold">${fmt(d - h)}</td></tr>`;
-      }).join('') || '<tr><td colspan="5" class="px-4 py-5 text-center text-slate-400">Sin movimientos.</td></tr>';
-      document.getElementById('footDebe').textContent = fmt(tD);
-      document.getElementById('footHaber').textContent = fmt(tH);
-      document.getElementById('footDiff').textContent = fmt(tD - tH);
-    }
-    function updateKPIs(prods, facturas, cxc, cxp) {
-      const inv = prods.filter(p => p.tipo_item === 'BIEN').reduce((a, p) => a + (Number(p.stock_actual || 0) * Number(p.costo_promedio || 0)), 0);
-      const sCxC = cxc.reduce((a, r) => a + (Number(r.debe || 0) - Number(r.haber || 0)), 0);
-      const sCxP = cxp.reduce((a, r) => a + (Number(r.haber || 0) - Number(r.debe || 0)), 0);
-      const ventas = facturas.reduce((a, v) => a + Number(v.total_pagar || 0), 0);
-      document.getElementById('kpiInventario').textContent = fmt(inv);
-      document.getElementById('kpiCxC').textContent = fmt(sCxC);
-      document.getElementById('kpiCxP').textContent = fmt(sCxP);
-      document.getElementById('kpiVentas').textContent = fmt(ventas);
-    }
-  </script>
-</body>
-</html>
+    .no-print { margin-bottom: 12px; display: flex; gap: 
